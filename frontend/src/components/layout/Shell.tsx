@@ -17,6 +17,7 @@ import {
   Lock,
   Dumbbell,
   Building,
+  Building2,
   History,
   Shield,
   Zap,
@@ -26,7 +27,12 @@ import {
   CreditCard,
   Layout,
   BarChart3,
-  FileText
+  FileText,
+  Calendar,
+  Megaphone,
+  Wand2,
+  Palette,
+  TrendingUp
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -191,9 +197,16 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                       <SidebarMenu>
                         <SidebarItem 
                           item={{ name: 'Club Hub', href: `/organization/${clubId}`, icon: Building }} 
-                          isActive={pathname.startsWith(`/organization/${clubId}`)} 
+                          isActive={pathname === `/organization/${clubId}`} 
                           isLocked={false} 
                         />
+                        <SidebarItem item={{ name: 'Facilities', href: '/club/facilities', icon: Building2 }} isActive={pathname === '/club/facilities'} isLocked={false} />
+                        <SidebarItem item={{ name: 'Club Calendar', href: '/club/calendar', icon: Calendar }} isActive={pathname === '/club/calendar'} isLocked={false} />
+                        <SidebarItem item={{ name: 'Messaging', href: '/club/messaging', icon: Megaphone }} isActive={pathname === '/club/messaging'} isLocked={false} />
+                        <SidebarItem item={{ name: 'Schedule Gen', href: '/club/schedule-generator', icon: Wand2 }} isActive={pathname === '/club/schedule-generator'} isLocked={false} />
+                        <SidebarItem item={{ name: 'Documents', href: '/club/documents', icon: FileText }} isActive={pathname === '/club/documents'} isLocked={false} />
+                        <SidebarItem item={{ name: 'Reports', href: '/club/reports', icon: TrendingUp }} isActive={pathname === '/club/reports'} isLocked={false} />
+                        <SidebarItem item={{ name: 'Branding', href: '/club/branding', icon: Palette }} isActive={pathname === '/club/branding'} isLocked={false} />
                       </SidebarMenu>
                     </SidebarGroupContent>
                   </SidebarGroup>

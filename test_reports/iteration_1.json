@@ -1,0 +1,56 @@
+{
+  "summary": "Tested all new Club Platform Extension pages. Home, login, branding pages load correctly. 6 of 8 club pages redirect to /teams/join instead of rendering (due to dashboard layout redirect logic). Only /club/branding and /club/calendar (partially) load successfully after seeding demo.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "DashboardLayout",
+        "issue": "/club/facilities, /club/calendar, /club/messaging, /club/schedule-generator, /club/documents, /club/reports all redirect to /teams/join when teams.length === 0. The isSetupPage guard in layout.tsx does NOT include /club/* paths, so club pages trigger the 'no teams' redirect before they can render.",
+        "selector": "layout.tsx lines 37-43",
+        "priority": "HIGH"
+      },
+      {
+        "component": "Shell.tsx Navigation",
+        "issue": "Club navigation items in sidebar (Facilities, Club Calendar, Messaging, Schedule Gen, Documents, Reports, Branding) only appear when isClubManager=true. STARTER/ELITE/CLUB demo users don't get isClubManager unless their subscriptionPlan is 'elite_teams' or 'elite_league'. The CLUB DEMO should set isClubManager=true for the demo user.",
+        "selector": "Shell.tsx line 193",
+        "priority": "MEDIUM"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Demo → Club pages",
+        "issue": "After clicking any demo button, navigating to /club/* pages (except /club/branding) results in redirect to /teams/join because: (1) teams array is empty after demo seeding, and (2) club paths are not in the isSetupPage exception list in layout.tsx",
+        "affected_selectors": ["/club/facilities", "/club/calendar", "/club/messaging", "/club/schedule-generator", "/club/documents", "/club/reports"]
+      }
+    ],
+    "design_issues": [
+      {
+        "screen": "Branding page",
+        "issues": ["Branding page renders correctly with color pickers - looks good"]
+      }
+    ]
+  },
+  "test_report_links": ["/app/test_reports/iteration_1.json"],
+  "action_items": [
+    "Fix layout.tsx isSetupPage check to include '/club/' prefix: add `pathname.startsWith('/club/')` to the isSetupPage condition so club pages don't trigger the 'no teams' redirect",
+    "Ensure CLUB DEMO seeds teams OR sets isClubManager via demo flags so club nav appears and pages are accessible",
+    "Verify /tournament page loads (it was timing out on networkidle - may need longer wait or lazy hydration fix)"
+  ],
+  "critical_code_review_comments": [
+    "layout.tsx line 37-43: isSetupPage guard should include `pathname.startsWith('/club/')` to prevent redirect loop for club managers who have no teams yet",
+    "The redirect `if (teams.length === 0 && !isSetupPage)` does not account for isClubManager users who don't need a team to use club-level features"
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A (frontend only test)",
+    "frontend": "30% (2/8 club pages accessible: branding works, others redirect; home/login/demo flow work)"
+  },
+  "seed_data_creation": "None",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Home page (/) and login (/login) load correctly. STARTER DEMO and CLUB DEMO buttons are visible. After clicking demo, user lands on /teams/join (no teams seeded). /club/branding is the only club page that rendered correctly (may have been cached or race condition). All other /club/* pages redirect to /teams/join. Fix needed: add `pathname.startsWith('/club/')` to isSetupPage in /app/frontend/src/app/(dashboard)/layout.tsx line 43. Also check if CLUB DEMO seeds teams.",
+  "rca_of_issue": "Root cause: In /app/frontend/src/app/(dashboard)/layout.tsx, the `isSetupPage` check (lines 37-43) does not include `/club/*` routes. The redirect `if (teams.length === 0 && !isSetupPage)` fires for all demo users because demo seeding doesn't create teams in the `teams` state before the redirect check runs. Fix: Add `pathname.startsWith('/club/')` to the isSetupPage condition, OR ensure club manager demos bypass the teams check."
+}
