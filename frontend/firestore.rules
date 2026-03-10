@@ -209,7 +209,7 @@ service cloud.firestore {
     // ─────────────────────────────────────────────────────────────────────────
 
     match /leagues/{leagueId} {
-      allow read:   if isSignedIn();
+      allow read:   if true;  // Public read for shareable league URLs
       allow create: if isSignedIn();
       allow update, delete: if isSignedIn() && (
         isSuperAdmin() ||
@@ -232,7 +232,7 @@ service cloud.firestore {
     // ─────────────────────────────────────────────────────────────────────────
 
     match /tournaments/{tourneyId} {
-      allow read:   if isSignedIn();
+      allow read:   if true;  // Public read for shareable tournament URLs
       allow create: if isSignedIn();
       allow update, delete: if isSignedIn() && (
         isSuperAdmin() ||
