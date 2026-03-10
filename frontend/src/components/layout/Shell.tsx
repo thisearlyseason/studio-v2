@@ -190,25 +190,30 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
             <SidebarContent className="px-4">
               <ScrollArea className="h-full pr-2">
-                {(isClubManager || isStaff) && (
+                {isPro && (
                   <SidebarGroup className="mb-4">
-                    <SidebarGroupLabel className="text-[9px] font-black uppercase tracking-[0.3em] text-primary">Organization</SidebarGroupLabel>
+                    <SidebarGroupLabel className="text-[9px] font-black uppercase tracking-[0.3em] text-primary">Pro Tools</SidebarGroupLabel>
                     <SidebarGroupContent>
                       <SidebarMenu>
+                        {/* Club Hub — club managers (elite_teams / elite_league) only */}
                         {isClubManager && clubId && (
-                          <SidebarItem 
-                            item={{ name: 'Club Hub', href: `/organization/${clubId}`, icon: Building }} 
-                            isActive={pathname === `/organization/${clubId}`} 
-                            isLocked={false} 
+                          <SidebarItem
+                            item={{ name: 'Club Hub', href: `/organization/${clubId}`, icon: Building }}
+                            isActive={pathname === `/organization/${clubId}`}
+                            isLocked={false}
                           />
                         )}
+                        {/* Pro features — all Pro users */}
                         <SidebarItem item={{ name: 'Facilities', href: '/club/facilities', icon: Building2 }} isActive={pathname === '/club/facilities'} isLocked={false} />
-                        <SidebarItem item={{ name: 'Club Calendar', href: '/club/calendar', icon: Calendar }} isActive={pathname === '/club/calendar'} isLocked={false} />
+                        <SidebarItem item={{ name: 'Calendar', href: '/club/calendar', icon: Calendar }} isActive={pathname === '/club/calendar'} isLocked={false} />
                         <SidebarItem item={{ name: 'Messaging', href: '/club/messaging', icon: Megaphone }} isActive={pathname === '/club/messaging'} isLocked={false} />
                         <SidebarItem item={{ name: 'Schedule Gen', href: '/club/schedule-generator', icon: Wand2 }} isActive={pathname === '/club/schedule-generator'} isLocked={false} />
                         <SidebarItem item={{ name: 'Documents', href: '/club/documents', icon: FileText }} isActive={pathname === '/club/documents'} isLocked={false} />
                         <SidebarItem item={{ name: 'Reports', href: '/club/reports', icon: TrendingUp }} isActive={pathname === '/club/reports'} isLocked={false} />
-                        <SidebarItem item={{ name: 'Branding', href: '/club/branding', icon: Palette }} isActive={pathname === '/club/branding'} isLocked={false} />
+                        {/* Branding — elite_league only */}
+                        {hasFeature('club_branding') && (
+                          <SidebarItem item={{ name: 'Branding', href: '/club/branding', icon: Palette }} isActive={pathname === '/club/branding'} isLocked={false} />
+                        )}
                       </SidebarMenu>
                     </SidebarGroupContent>
                   </SidebarGroup>

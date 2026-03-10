@@ -126,7 +126,7 @@ export default function ScheduleGeneratorPage() {
     }
   };
 
-  const canUse = isClubManager || isStaff;
+  const canUse = isStaff;
 
   return (
     <ProGate feature="club_schedule_gen">

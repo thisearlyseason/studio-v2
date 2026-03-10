@@ -33,7 +33,7 @@ const TRIGGER_OPTIONS = [
 ];
 
 export default function MessagingPage() {
-  const { teams, clubId, isClubManager, isStaff, user } = useTeam();
+  const { teams, activeTeam, clubId, isClubManager, isStaff, user } = useTeam();
   const db = useFirestore();
 
   const [title, setTitle] = useState('');
@@ -73,7 +73,7 @@ export default function MessagingPage() {
       };
       await addDoc(collection(db, 'clubMessages'), msg);
 
-      // Also create alerts for targeted teams
+      // Create alerts for targeted teams
       const targetTeams = targetTeam === 'all' ? teams : teams.filter(t => t.id === targetTeam);
       for (const team of targetTeams) {
         await addDoc(collection(db, 'teams', team.id, 'alerts'), {
@@ -97,7 +97,7 @@ export default function MessagingPage() {
     }
   };
 
-  const canMessage = isClubManager || isStaff;
+  const canMessage = isStaff;
 
   return (
     <ProGate feature="club_messaging">

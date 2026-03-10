@@ -57,7 +57,7 @@ export default function DocumentsPage() {
   });
   const [isSaving, setIsSaving] = useState(false);
 
-  const canManage = isClubManager || isStaff;
+  const canManage = isStaff;
 
   const filteredDocs = filterType === 'all'
     ? documents

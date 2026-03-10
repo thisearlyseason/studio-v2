@@ -1,0 +1,96 @@
+{
+  "summary": "All demo login flows and Pro Tools pages tested successfully. Starter Demo shows 'Squad Feed Locked' (correct for free tier). Elite Squad Demo shows full Pro Tools sidebar with all 6 pages loading correctly: Calendar, Reports, Facilities, Messaging, Documents, Schedule Generator. Demo seeding via seedGuestDemoTeam is now working correctly.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "note": "Firebase Permissions warning shown on some pages - 'Firestore security rules need to be deployed'. This appears to be a deployment reminder, not a blocking issue for demo functionality."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "demo_login": {
+      "starter_demo": {
+        "status": "PASS",
+        "redirect_to_feed": true,
+        "pro_tools_hidden": true,
+        "squad_feed_locked_shown": true,
+        "team_name": "Guest Grassroots Stars"
+      },
+      "elite_squad_demo": {
+        "status": "PASS",
+        "redirect_to_feed": true,
+        "pro_tools_visible": true,
+        "feed_accessible": true,
+        "demo_data_seeded": true,
+        "team_name": "Guest Pro Elite"
+      }
+    },
+    "pro_tools_pages": {
+      "calendar": {
+        "url": "/club/calendar",
+        "status": "PASS",
+        "features_verified": ["Calendar grid visible", "Event dots on days", "Event type legend", "Filter dropdown"]
+      },
+      "reports": {
+        "url": "/club/reports",
+        "status": "PASS",
+        "features_verified": ["KPI stats cards (Roster Size: 13, Total Games: 2, Events: 2, Outstanding: $150)", "Event Trend chart", "Win/Loss pie chart (1-1)", "Event Types breakdown"]
+      },
+      "facilities": {
+        "url": "/club/facilities",
+        "status": "PASS",
+        "features_verified": ["Add Facility button visible", "Empty state shown correctly"]
+      },
+      "messaging": {
+        "url": "/club/messaging",
+        "status": "PASS",
+        "features_verified": ["Compose broadcast form", "Send mode options", "Recipients/Target Team dropdowns", "Subject/Message fields", "Send Broadcast button"]
+      },
+      "documents": {
+        "url": "/club/documents",
+        "status": "PASS",
+        "features_verified": ["Upload button visible", "Document type filter", "Empty state shown"]
+      },
+      "schedule_generator": {
+        "url": "/club/schedule-generator",
+        "status": "PASS",
+        "features_verified": ["Team selection checkboxes", "Available fields section", "Season date range inputs", "Default game time", "Generate Schedule button", "Preview panel"]
+      }
+    }
+  },
+  "test_report_links": [
+    "/app/test_reports/iteration_2.json"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Demo seeding flow is now working correctly via useEffect in team-provider.tsx that reads seed_demo URL param",
+    "Pro Tools sidebar section correctly shows only for isPro users (line 193 in Shell.tsx)",
+    "All /club/* pages now included in isSetupPage check in layout.tsx (line 42) preventing redirect issues"
+  ],
+  "updated_files": [],
+  "success_rate": {
+    "backend": "N/A (Firebase direct)",
+    "frontend": "100% - All demo flows and Pro Tools pages working correctly"
+  },
+  "seed_data_creation": "Demo seeding creates: 12 team members, 2 events (tournament + game), 2 games in ledger (Win vs Wildcats 4-2, Loss vs Storm 1-3), drills, files, broadcast post, alert, chat",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "All demo login flows and Pro Tools pages verified working. Starter Demo correctly shows free tier (Squad Feed Locked, no Pro Tools). Elite Squad Demo correctly shows Pro tier (full access to feed and Pro Tools). Firebase Permissions warning toast appears on some pages but doesn't block functionality. Demo seeding takes ~10-15 seconds to complete.",
+  "screenshots": [
+    ".screenshots/login_page.png",
+    ".screenshots/starter_demo_feed.png",
+    ".screenshots/elite_demo_feed.png",
+    ".screenshots/club_calendar_loaded.png",
+    ".screenshots/club_reports_loaded.png",
+    ".screenshots/club_facilities.png",
+    ".screenshots/club_messaging.png",
+    ".screenshots/club_documents.png",
+    ".screenshots/club_schedule_generator.png"
+  ]
+}

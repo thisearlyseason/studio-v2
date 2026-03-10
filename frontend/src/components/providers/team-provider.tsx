@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode, useEffect, useMemo, useCallback } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useUser, useFirestore, useMemoFirebase, useCollection } from '@/firebase';
 import { Purchases } from '@revenuecat/purchases-js';
 import { 
@@ -25,7 +25,8 @@ import {
   deleteField
 } from 'firebase/firestore';
 import { toast } from '@/hooks/use-toast';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { seedGuestDemoTeam, seedSubscriptionData } from '@/lib/db-seeder';
 
 export type UserRole = "parent" | "adult_player" | "coach" | "admin";
 export type SubscriptionPlan = "free" | "squad_pro" | "elite_teams" | "elite_league";
@@ -346,12 +347,42 @@ export function TeamProvider({ children }: { children: ReactNode }) {
   const { user: firebaseUser } = useUser();
   const db = useFirestore();
   const router = useRouter();
+  const searchParams = useSearchParams();
   
   const [activeTeamId, setActiveTeamId] = useState<string | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isSeedingDemo, setIsSeedingDemo] = useState(false);
   const [isPaywallOpen, setIsPaywallOpen] = useState(false);
   const [isRCInitialized, setIsRCInitialized] = useState(false);
+  const seedingRef = useRef(false);
+
+  // Handle demo seeding from seed_demo URL param
+  useEffect(() => {
+    const seedParam = searchParams.get('seed_demo');
+    if (!seedParam || !firebaseUser?.uid || !db || seedingRef.current) return;
+    seedingRef.current = true;
+    setIsSeedingDemo(true);
+
+    (async () => {
+      try {
+        await seedSubscriptionData(db);
+        await seedGuestDemoTeam(db, firebaseUser.uid, seedParam);
+        // Remove seed_demo param and go to /feed
+        router.replace('/feed');
+      } catch (err: any) {
+        console.error('Demo seed failed:', err);
+        toast({
+          title: 'Demo Setup Issue',
+          description: 'Some demo data may not have loaded. You can still explore the app. If you see permission errors, ensure Firestore rules are deployed.',
+          variant: 'destructive',
+        });
+        router.replace('/feed');
+      } finally {
+        setIsSeedingDemo(false);
+        seedingRef.current = false;
+      }
+    })();
+  }, [searchParams, firebaseUser?.uid, db, router]);
 
   useEffect(() => {
     if (!firebaseUser?.uid || !db) return;
@@ -429,7 +460,20 @@ export function TeamProvider({ children }: { children: ReactNode }) {
   const alerts = alertsData || [];
 
   const isStaff = useMemo(() => activeTeam?.role === 'Admin', [activeTeam]);
-  const isPro = useMemo(() => activeTeam?.teamType === 'pro', [activeTeam]);
+
+  // isPro: true if the active team is Pro OR if the user's subscription is any paid plan.
+  // This ensures ALL Pro-gated features unlock for any paid subscriber, regardless of team type.
+  const isPro = useMemo(() => {
+    const plan = userProfile?.subscriptionPlan || 'free';
+    return (
+      activeTeam?.teamType === 'pro' ||
+      plan === 'squad_pro' ||
+      plan === 'elite_teams' ||
+      plan === 'elite_league' ||
+      plan === 'squad_organization' // demo organization account
+    );
+  }, [activeTeam, userProfile]);
+
   const isSuperAdmin = useMemo(() => false, []); // Reserved for platform-level admins
 
   // Initialize RevenueCat when user logs in
@@ -449,34 +493,47 @@ export function TeamProvider({ children }: { children: ReactNode }) {
   }, [firebaseUser?.uid, firebaseUser?.isAnonymous]);
   const isClubManager = useMemo(() => userProfile?.subscriptionPlan === 'elite_teams' || userProfile?.subscriptionPlan === 'elite_league', [userProfile]);
   const isLeagueManager = useMemo(() => userProfile?.subscriptionPlan === 'elite_league', [userProfile]);
-  const clubId = useMemo(() => isClubManager ? firebaseUser?.uid || null : activeTeam?.clubId || null, [isClubManager, firebaseUser, activeTeam]);
+  // clubId: all Pro users get a personal scope (their UID). Club managers also use their UID.
+  const clubId = useMemo(() => {
+    if (isPro || isClubManager) return firebaseUser?.uid || null;
+    return activeTeam?.clubId || null;
+  }, [isPro, isClubManager, firebaseUser, activeTeam]);
   const isParent = useMemo(() => userProfile?.role === 'parent', [userProfile]);
   const isPlayer = useMemo(() => userProfile?.role === 'adult_player', [userProfile]);
 
   const hasFeature = useCallback((featureId: string) => {
+    // Elite League unlocks everything
     if (userProfile?.subscriptionPlan === 'elite_league') return true;
-    
+    if (userProfile?.subscriptionPlan === 'squad_organization') return true; // demo org account
+
+    // ── Free-tier features ───────────────────────────────────────────────────
     const freeFeatures = ['chat', 'schedule', 'score_tracking', 'basic_roster', 'playbook'];
     if (freeFeatures.includes(featureId)) return true;
 
+    // ── Club Hub — club managers only (elite_teams / elite_league) ───────────
     if (featureId === 'organization') return isClubManager;
+
+    // ── League Hub — league managers only (elite_league) ────────────────────
     if (featureId === 'leagues') return isLeagueManager;
 
-    const proFeatures = ['tournaments', 'payments', 'attendance', 'documents', 'analytics', 'automation', 'full_roster', 'full_roster_details', 'live_feed_read', 'high_priority_alerts', 'league_registration', 'elite_tournament'];
-    if (proFeatures.includes(featureId)) return isPro;
-
-    // ── Club-level Pro features (squad_pro, elite_teams, elite_league) ──────────
-    const clubProFeatures = ['club_facilities', 'club_calendar', 'club_messaging', 'club_schedule_gen', 'club_documents', 'club_reports'];
-    if (clubProFeatures.includes(featureId)) {
-      const plan = userProfile?.subscriptionPlan || 'free';
-      return plan === 'squad_pro' || plan === 'elite_teams' || plan === 'elite_league' || plan === 'squad_organization';
-    }
-
-    // ── Elite League only feature ─────────────────────────────────────────────
+    // ── Branding — elite_league only ─────────────────────────────────────────
     if (featureId === 'club_branding') {
-      const plan = userProfile?.subscriptionPlan || 'free';
-      return plan === 'elite_league' || plan === 'squad_organization';
+      return userProfile?.subscriptionPlan === 'elite_league';
     }
+
+    // ── ALL other Pro features — any paid subscriber (squad_pro and above) ──
+    // This covers both team-level features AND all club extension features.
+    // isPro is true when: team.teamType === 'pro' OR subscriptionPlan is any paid tier.
+    const allProFeatures = [
+      // Team-level Pro features
+      'tournaments', 'payments', 'attendance', 'analytics', 'automation',
+      'full_roster', 'full_roster_details', 'live_feed_read', 'high_priority_alerts',
+      'league_registration', 'elite_tournament',
+      // Club extension Pro features (available to ALL Pro users, not club-manager only)
+      'club_facilities', 'club_calendar', 'club_messaging',
+      'club_schedule_gen', 'club_documents', 'club_reports',
+    ];
+    if (allProFeatures.includes(featureId)) return isPro;
 
     return false;
   }, [userProfile, isPro, isClubManager, isLeagueManager]);

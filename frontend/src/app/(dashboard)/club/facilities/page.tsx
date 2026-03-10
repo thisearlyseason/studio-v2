@@ -41,7 +41,7 @@ export default function FacilitiesPage() {
   }, [db, activeFacilityId]);
   const { data: fields } = useCollection<any>(fieldsQuery);
 
-  const canManage = isClubManager || isStaff;
+  const canManage = isStaff;
 
   const handleCreate = async () => {
     if (!form.name.trim() || !db || !clubId) return;

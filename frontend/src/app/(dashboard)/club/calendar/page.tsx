@@ -4,12 +4,12 @@ import React, { useState, useMemo } from 'react';
 import { useTeam } from '@/components/providers/team-provider';
 import { ProGate } from '@/components/ProGate';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collectionGroup, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Calendar, ChevronLeft, ChevronRight, MapPin, Clock, Loader2, Filter } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, MapPin, Clock, Loader2 } from 'lucide-react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isSameMonth, addMonths, subMonths, isToday, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
 
@@ -22,33 +22,31 @@ const EVENT_COLORS: Record<string, string> = {
 };
 
 export default function ClubCalendarPage() {
-  const { teams, clubId, isClubManager } = useTeam();
+  const { activeTeam, teams } = useTeam();
   const db = useFirestore();
 
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [filterTeam, setFilterTeam] = useState<string>('all');
   const [filterType, setFilterType] = useState<string>('all');
   const [selectedDay, setSelectedDay] = useState<Date | null>(null);
 
+  // Query events from the active team
   const eventsQuery = useMemoFirebase(() => {
-    if (!db || !clubId) return null;
+    if (!db || !activeTeam?.id) return null;
     return query(
-      collectionGroup(db, 'events'),
-      where('clubId', '==', clubId),
+      collection(db, 'teams', activeTeam.id, 'events'),
       orderBy('date', 'asc')
     );
-  }, [db, clubId]);
+  }, [db, activeTeam?.id]);
 
   const { data: allEvents, isLoading } = useCollection<any>(eventsQuery);
 
   const filteredEvents = useMemo(() => {
     if (!allEvents) return [];
     return allEvents.filter(e => {
-      if (filterTeam !== 'all' && e.teamId !== filterTeam) return false;
       if (filterType !== 'all' && e.eventType !== filterType) return false;
       return true;
     });
-  }, [allEvents, filterTeam, filterType]);
+  }, [allEvents, filterType]);
 
   const days = useMemo(() => {
     const start = startOfMonth(currentDate);
@@ -66,9 +64,6 @@ export default function ClubCalendarPage() {
       try { return isSameDay(parseISO(e.date), day); } catch { return false; }
     });
 
-  const getTeamName = (teamId: string) => teams.find(t => t.id === teamId)?.name || 'Unknown Squad';
-
-  // Pad start of grid
   const firstDayOfWeek = days[0]?.getDay() || 0;
   const paddingDays = Array(firstDayOfWeek).fill(null);
 
@@ -77,23 +72,14 @@ export default function ClubCalendarPage() {
     <div className="space-y-8 pb-20 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-1">
-          <Badge className="bg-primary/10 text-primary border-none font-black uppercase tracking-widest text-[9px] h-6 px-3">Cross-Squad View</Badge>
-          <h1 className="text-4xl md:text-5xl font-black tracking-tighter uppercase leading-none">Club Calendar</h1>
-          <p className="text-muted-foreground font-bold uppercase tracking-[0.2em] text-[10px] ml-1">All Teams · All Events</p>
+          <Badge className="bg-primary/10 text-primary border-none font-black uppercase tracking-widest text-[9px] h-6 px-3">Squad View</Badge>
+          <h1 data-testid="calendar-heading" className="text-4xl md:text-5xl font-black tracking-tighter uppercase leading-none">Calendar</h1>
+          <p className="text-muted-foreground font-bold uppercase tracking-[0.2em] text-[10px] ml-1">{activeTeam?.name} Events</p>
         </div>
 
         <div className="flex flex-wrap gap-3 items-center">
-          <Select value={filterTeam} onValueChange={setFilterTeam}>
-            <SelectTrigger className="h-10 w-44 rounded-xl font-bold text-xs border-2">
-              <SelectValue placeholder="All Teams" />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl">
-              <SelectItem value="all">All Teams</SelectItem>
-              {teams.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
-            </SelectContent>
-          </Select>
           <Select value={filterType} onValueChange={setFilterType}>
-            <SelectTrigger className="h-10 w-40 rounded-xl font-bold text-xs border-2">
+            <SelectTrigger data-testid="filter-type-select" className="h-10 w-40 rounded-xl font-bold text-xs border-2">
               <SelectValue placeholder="All Types" />
             </SelectTrigger>
             <SelectContent className="rounded-xl">
@@ -108,7 +94,6 @@ export default function ClubCalendarPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Calendar Grid */}
         <div className="lg:col-span-2">
           <Card className="rounded-[2.5rem] border-none shadow-md ring-1 ring-black/5 overflow-hidden">
             <div className="p-6 border-b flex items-center justify-between">
@@ -165,7 +150,6 @@ export default function ClubCalendarPage() {
             </CardContent>
           </Card>
 
-          {/* Legend */}
           <div className="flex flex-wrap gap-4 px-2 mt-4">
             {Object.entries(EVENT_COLORS).map(([type, color]) => (
               <div key={type} className="flex items-center gap-2">
@@ -176,7 +160,6 @@ export default function ClubCalendarPage() {
           </div>
         </div>
 
-        {/* Event List Panel */}
         <div className="space-y-4">
           <div className="flex items-center justify-between px-1">
             <h3 className="text-xs font-black uppercase tracking-widest text-muted-foreground">
@@ -196,10 +179,6 @@ export default function ClubCalendarPage() {
                 <div className="space-y-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                   <div className="flex items-center gap-2"><Clock className="h-3 w-3" />{event.startTime || 'TBD'}</div>
                   {event.location && <div className="flex items-center gap-2"><MapPin className="h-3 w-3" />{event.location}</div>}
-                  <div className="flex items-center gap-2">
-                    <div className="h-2 w-2 rounded-full bg-primary/40" />
-                    {getTeamName(event.teamId)}
-                  </div>
                 </div>
               </CardContent>
             </Card>
