@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Trophy, Plus, ArrowLeft, Users, Calendar, Play, CheckCircle2, Loader2, Import, Clock, MapPin, ChevronRight } from 'lucide-react';
+import { Trophy, Plus, ArrowLeft, Users, Calendar, Play, CheckCircle2, Loader2, Import, Clock, MapPin, ChevronRight, Share2, Copy, Globe, Link2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -299,6 +299,44 @@ export default function TournamentDetailPage() {
           </Card>
         ))}
       </div>
+
+      {/* Share URL banner */}
+      <Card className={cn("rounded-2xl border-none shadow-md overflow-hidden", tournament.isElite ? "bg-gradient-to-r from-amber-50 to-amber-100/50 ring-1 ring-amber-400/30" : "bg-primary/5 ring-1 ring-primary/20")}>
+        <CardContent className="p-5 flex items-center justify-between flex-wrap gap-3">
+          <div className="flex items-center gap-3">
+            <Globe className={cn("h-5 w-5", tournament.isElite ? "text-amber-600" : "text-primary")} />
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-widest">Public Spectator Hub</p>
+              <p className="text-[9px] text-muted-foreground font-bold">Share this link with spectators, parents, and fans</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <code className="bg-white px-3 py-2 rounded-lg text-[10px] font-bold border shadow-inner truncate max-w-[200px] md:max-w-sm">
+              {typeof window !== 'undefined' ? `${window.location.origin}/public/tournament/${tourneyId}` : `/public/tournament/${tourneyId}`}
+            </code>
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-xl font-black text-[9px] uppercase h-9 px-4"
+              data-testid="copy-public-url"
+              onClick={() => {
+                navigator.clipboard.writeText(`${window.location.origin}/public/tournament/${tourneyId}`);
+                toast({ title: "Copied!", description: "Public URL copied to clipboard" });
+              }}
+            >
+              <Copy className="h-3 w-3 mr-1.5" /> Copy
+            </Button>
+            <Button
+              size="sm"
+              className={cn("rounded-xl font-black text-[9px] uppercase h-9 px-4", tournament.isElite ? "bg-amber-500 hover:bg-amber-600 text-white" : "")}
+              data-testid="open-public-url"
+              onClick={() => window.open(`/public/tournament/${tourneyId}`, '_blank')}
+            >
+              <Share2 className="h-3 w-3 mr-1.5" /> Open
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       <Tabs defaultValue="bracket">
         <TabsList className="bg-muted/30 h-14 p-1.5 rounded-2xl border w-full md:w-fit">

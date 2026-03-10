@@ -181,8 +181,8 @@ export default function LeagueHubPage() {
           </div>
           <div className="grid grid-cols-1 gap-4">
             {filteredManaged.map((league) => (
-              <Card key={league.id} className="rounded-[2.5rem] border-none shadow-xl overflow-hidden bg-white ring-1 ring-black/5 hover:ring-primary/20 transition-all cursor-pointer group" onClick={() => router.push(`/leagues/registration/${league.id}`)}>
-                <CardContent className="p-8 flex items-center justify-between">
+              <Card key={league.id} className="rounded-[2.5rem] border-none shadow-xl overflow-hidden bg-white ring-1 ring-black/5 hover:ring-primary/20 transition-all group">
+                <CardContent className="p-8 flex items-center justify-between cursor-pointer" onClick={() => router.push(`/leagues/registration/${league.id}`)}>
                   <div className="flex items-center gap-6">
                     <div className="bg-primary/10 p-4 rounded-2xl text-primary group-hover:bg-primary group-hover:text-white transition-all shadow-inner">
                       <Shield className="h-8 w-8" />
@@ -197,6 +197,36 @@ export default function LeagueHubPage() {
                   </div>
                   <ChevronRight className="h-6 w-6 text-muted-foreground opacity-20 group-hover:opacity-100 group-hover:translate-x-2 transition-all" />
                 </CardContent>
+                <div className="px-8 pb-6 border-t pt-4 flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex items-center gap-2 text-[9px] font-bold text-muted-foreground">
+                    <Globe className="h-3.5 w-3.5" /> Public Hub URL
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="rounded-xl font-black text-[9px] uppercase h-8 px-3"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigator.clipboard.writeText(`${window.location.origin}/public/league/${league.id}`);
+                        toast({ title: "Copied!", description: "Public league URL copied" });
+                      }}
+                    >
+                      <Globe className="h-3 w-3 mr-1" /> Copy Link
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="rounded-xl font-black text-[9px] uppercase h-8 px-3"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        window.open(`/public/league/${league.id}`, '_blank');
+                      }}
+                    >
+                      Open
+                    </Button>
+                  </div>
+                </div>
               </Card>
             ))}
           </div>
