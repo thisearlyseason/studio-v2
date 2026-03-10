@@ -190,16 +190,18 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
             <SidebarContent className="px-4">
               <ScrollArea className="h-full pr-2">
-                {isClubManager && clubId && (
+                {(isClubManager || isStaff) && (
                   <SidebarGroup className="mb-4">
                     <SidebarGroupLabel className="text-[9px] font-black uppercase tracking-[0.3em] text-primary">Organization</SidebarGroupLabel>
                     <SidebarGroupContent>
                       <SidebarMenu>
-                        <SidebarItem 
-                          item={{ name: 'Club Hub', href: `/organization/${clubId}`, icon: Building }} 
-                          isActive={pathname === `/organization/${clubId}`} 
-                          isLocked={false} 
-                        />
+                        {isClubManager && clubId && (
+                          <SidebarItem 
+                            item={{ name: 'Club Hub', href: `/organization/${clubId}`, icon: Building }} 
+                            isActive={pathname === `/organization/${clubId}`} 
+                            isLocked={false} 
+                          />
+                        )}
                         <SidebarItem item={{ name: 'Facilities', href: '/club/facilities', icon: Building2 }} isActive={pathname === '/club/facilities'} isLocked={false} />
                         <SidebarItem item={{ name: 'Club Calendar', href: '/club/calendar', icon: Calendar }} isActive={pathname === '/club/calendar'} isLocked={false} />
                         <SidebarItem item={{ name: 'Messaging', href: '/club/messaging', icon: Megaphone }} isActive={pathname === '/club/messaging'} isLocked={false} />

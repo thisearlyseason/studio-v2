@@ -45,6 +45,19 @@ Clone GitHub repo https://github.com/thisearlyseason/studio/tree/v2, get it runn
 9. ✅ Dependencies installed with yarn
 10. ✅ App running and demo flow working
 
+## What's Been Implemented (Session 2 - 2026-03-10 - Club Platform Extensions)
+11. ✅ `/club/facilities` - Facility & field management (create facilities, add fields/courts)
+12. ✅ `/club/calendar` - Club-wide calendar aggregating all team events with filters
+13. ✅ `/club/messaging` - Automated broadcast messaging (manual + trigger-based, history)
+14. ✅ `/club/schedule-generator` - Round-robin schedule generator with field assignment
+15. ✅ `/club/documents` - Document management (waivers, policies, registrations)
+16. ✅ `/club/reports` - Analytics dashboard (charts, KPIs, team stats via recharts)
+17. ✅ `/club/branding` - White-label branding (colors, logo, email identity, live preview)
+18. ✅ `/tournament/[tourneyId]` - Tournament detail with brackets, scoring, standings
+19. ✅ Shell navigation updated with 8 new organization items
+20. ✅ layout.tsx fixed to allow /club/* and /tournament/* without team redirect
+21. ✅ Merged Firestore rules (console version + app version combined)
+
 ## Known Issues / Pending Actions (User Must Do)
 1. **Firebase Rules Deployment** (REQUIRED):
    - Go to: https://console.firebase.google.com/project/studio-6850142148-fe343/firestore/rules

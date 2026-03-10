@@ -39,6 +39,8 @@ export default function DashboardLayout({
                         pathname === '/family' || 
                         pathname === '/settings' || 
                         pathname === '/pricing' ||
+                        pathname.startsWith('/club/') ||
+                        pathname.startsWith('/tournament') ||
                         pathname.startsWith('/leagues/registration') ||
                         pathname.startsWith('/register/league');
     
