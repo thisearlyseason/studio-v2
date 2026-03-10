@@ -16,63 +16,66 @@ Clone GitHub repo https://github.com/thisearlyseason/studio/tree/v2, get it runn
 - `/app/frontend/src/firebase/` - Firebase config, hooks, utilities
 - `/app/frontend/firestore.rules` - Firestore security rules
 
+## Sidebar Navigation (Current)
+### Squad Operations (flat list, no per-group headers)
+Feed, Schedule, Leagues, Tournaments, Scorekeeping, Playbook, Facilities, Volunteer, Fundraising, Chats, Roster, Library
+### Resources
+Tactical Manual, Pricing & Plans
+### Footer
+User avatar + name + "Account Settings"
+
 ## Subscription Tiers
 - **Free**: chat, schedule, score_tracking, basic_roster, playbook
-- **Pro** (squad_pro+): All club features, tournaments, payments, attendance, analytics, leagues (view), family
+- **Pro** (squad_pro+): All features including leagues (view), tournaments, facilities, etc.
 - **Elite League only**: club_branding, leagues (manage/create)
-- **Club Manager**: organization hub
 
 ## What's Been Implemented
 
-### Session 1 - Initial Setup (2026-03-10)
-- Cloned v2 branch, configured Next.js on port 3000
-- Fixed TypeScript/runtime errors in TeamContext, feed, RevenueCatPaywall
-- Added FirebaseErrorListener (toast instead of crash)
-- Installed dependencies with yarn
+### Session 1-3 - Initial Setup + Club Extensions + Pro Gating
+- Cloned v2 branch, fixed TypeScript/runtime errors
+- Built 7 club feature pages with ProGate component
+- Feature gating with subscription plans
 
-### Session 2 - Club Platform Extensions (2026-03-10)
-- Built all 7 club feature pages: facilities, calendar, messaging, schedule-generator, documents, reports, branding
-- Created ProGate component for feature gating
-- Added Shell navigation with Organization section
-- Fixed layout.tsx for /club/* and /tournament/* routes
-- Merged Firestore rules
+### Session 4 - Demo Login Fix + Pro Access Refactor
+- Fixed demo login (seedGuestDemoTeam never called)
+- Refactored clubId for all Pro users
+- Calendar/Reports refactored to team-scoped queries
 
-### Session 3 - Pro Gating (2026-03-10)
-- Extended hasFeature() with club feature IDs
-- Wrapped all club pages with ProGate
-- Updated Firestore rules with new collections
+### Session 5 - Family, Tournaments, Leagues, Squad Selector
+- Family/Household page with child registration
+- Tournament enhancements (import teams, auto-advance brackets)
+- League tab visible for all Pro users
+- Enhanced Squad Selector (Profile, Create Starter/Pro Team)
 
-### Session 4 - Demo Login Fix + Pro Access Refactor (2026-03-10)
-- **FIXED:** Demo login - seedGuestDemoTeam was never called. Added useEffect in team-provider.tsx
-- Refactored clubId to work for ALL Pro users (uses userId as scope)
-- Calendar and Reports refactored to team-scoped queries
-- Renamed sidebar "Organization" → "Pro Tools"
-
-### Session 5 - Family, Tournaments, Leagues, Squad Selector (2026-03-10)
-- **Family/Household Page** (`/family`): Guardian card, child registration dialog, join-team-for-child, activate-login, stats cards, linked-teams view
-- **Tournament Enhancements**: Import teams from platform, auto-advance bracket winners in elimination format, multi-round bracket generation with semifinals/finals, enhanced standings with GD/draws
-- **League Tab**: Now visible for all Pro users (not just elite_league). Only elite_league can create/manage leagues
-- **Squad Selector Enhanced**: Dropdown now includes Squad Profile, Create Starter Team, Create Pro Team (conditional on quota)
-- All changes tested with testing agent - 100% pass rate
+### Session 6 - Sidebar Overhaul + League Fix + Elite Tournaments
+- **Sidebar completely rewritten**: Flat nav matching user screenshots - "TACTICAL SWITCHER", "SQUAD OPERATIONS" (12 items), "RESOURCES" (2 items), footer with user name + Account Settings
+- **Removed "Pro Tools" section** - features merged into main nav
+- **Renamed**: Dashboard→Feed, Scores→Scorekeeping, Documents+Library→Library
+- **League creation fixed**: Was navigating to /leagues/new (didn't exist). Now uses inline Dialog with addDoc to Firestore. Includes Event Title, Start/End Date, Location, Description, Compliance Setup with Individual Waiver toggle
+- **Elite Tournament differentiation**: Elite tournaments get amber/gold color scheme, "ELITE" badge, different hover states. Toggle in create dialog.
+- **Tournaments as separate nav item** with Swords icon
+- **Alerts/Broadcast**: Megaphone icon in header (top right) opens broadcast modal for coaches
+- All changes tested - 100% pass rate
 
 ## Pending User Actions
-1. **Firebase Rules Deployment**: Go to Firebase Console → Firestore Rules → paste contents of `/app/frontend/firestore.rules`
-2. **RevenueCat Key**: Add to `.env.local`: `NEXT_PUBLIC_REVENUECAT_PUBLIC_SDK_KEY=your_key`
+1. **Firebase Rules Deployment**: Deploy `/app/frontend/firestore.rules` to Firebase Console
+2. **RevenueCat Key**: Add `NEXT_PUBLIC_REVENUECAT_PUBLIC_SDK_KEY` to `.env.local`
 
 ## Prioritized Backlog
 
-### P0 (User Action Required)
-- Deploy Firestore security rules to Firebase Console
-- Add RevenueCat public SDK key
+### P0 (User Action)
+- Deploy Firestore rules
+- Add RevenueCat key
 
-### P1 (High Priority)
-- Real file upload support (currently URL-only for documents/files)
-- Push notifications for broadcasts and alerts
-- Email integration for team communication
+### P1 (Next)
+- Schedule Generator integrated into League detail page (Tactical Schedule Generator with match length, games/day/facility, schedule times, games/team)
+- Enhanced Elite Tournament features: shareable public URL, team roster view, compliance waivers, leaderboard
+- Family/Household accessible via settings with special parent visibility
+- Mobile navigation bar (bottom nav for mobile)
 
-### P2 (Nice to Have)
-- Mobile responsive improvements
-- Advanced analytics (cross-team comparisons for club managers)
-- Tournament scheduling with date/time per match
-- Waiver/consent management for minors
+### P2 (Backlog)
+- Real file upload for documents
+- Push notifications
+- Email integration for broadcasts
+- Advanced cross-team analytics
 - Player stats tracking
