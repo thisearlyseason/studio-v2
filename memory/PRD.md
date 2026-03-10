@@ -9,60 +9,54 @@ Clone GitHub repo https://github.com/thisearlyseason/studio/tree/v2, get it runn
 - **Subscriptions**: RevenueCat (web SDK)
 - **Hosting**: Emergent platform, port 3000
 
-## Key Directories
-- `/app/frontend/src/app/(dashboard)/` - All dashboard pages
-- `/app/frontend/src/app/public/` - Public shareable pages (no auth required)
-- `/app/frontend/src/components/providers/team-provider.tsx` - Global state context
-- `/app/frontend/src/components/layout/Shell.tsx` - Sidebar and main layout
-
-## Sidebar Navigation (Current)
+## Sidebar Navigation (Desktop)
 - **TACTICAL SWITCHER**: Squad selector + Create Starter/Pro Team + Squad Profile
 - **SQUAD OPERATIONS** (flat list): Feed, Schedule, Leagues, Tournaments, Scorekeeping, Playbook, Facilities, Volunteer, Fundraising, Chats, Roster, Library
 - **RESOURCES**: Tactical Manual, Pricing & Plans
 - **Footer**: User avatar + name + "Account Settings"
 
-## Subscription Tiers
-- **Free**: chat, schedule, score_tracking, basic_roster, playbook
-- **Pro** (squad_pro+): All features including leagues (view), tournaments, facilities
-- **Elite League only**: club_branding, leagues (manage/create)
+## Mobile Bottom Nav
+Feed, Schedule, Leagues, Tourneys, Chats, Roster, More (7 items)
 
-## Public Shareable Pages
-- `/public/tournament/[tourneyId]` - Public Spectator Hub (Match Bracket, Leaderboard, Participating Teams)
-- `/public/league/[leagueId]` - Public League Hub (Standings, Match Results, Enrolled Teams)
-- Firestore rules updated: `allow read: if true;` for tournaments and leagues collections
+## Public Pages (No Auth Required)
+- `/public/tournament/[id]` - Spectator Hub (Bracket, Leaderboard, Teams)
+- `/public/league/[id]` - League Hub (Standings, Results, Teams)
 
 ## What's Been Implemented
 
 ### Sessions 1-5 (Foundation)
-- Cloned v2 branch, fixed errors, built club extensions, demo login fix, family page, enhanced squad selector
+- Cloned v2, fixed errors, built club extensions, demo login fix, family page, squad selector
 
-### Session 6 - Sidebar Overhaul + League Fix + Elite Tournaments
-- Sidebar rewritten to match user screenshots (flat nav, 2 section headers)
-- League creation fixed (inline dialog with addDoc)
-- Elite Tournament amber/gold color differentiation
+### Session 6 - Sidebar + League Fix + Elite Tournaments
+- Sidebar rewritten (flat nav, 2 sections)
+- League creation fixed (inline dialog)
+- Elite Tournament amber/gold differentiation
 
 ### Session 7 - Public Shareable Pages
-- **Public Tournament Page**: Match Bracket, Leaderboard, Participating Teams, Elite amber/gold styling
-- **Public League Page**: Standings table (GP/W/L/D/GD/PTS), Match Results, Enrolled Teams
-- **Share URL banners**: Tournament detail has "Public Spectator Hub" banner with Copy/Open buttons
-- **League share links**: Each managed league shows "Public Hub URL" with Copy Link/Open
-- **Firestore rules updated**: Tournaments and leagues collections now allow public reads
-- All tested - public pages confirmed working without authentication
+- Public Tournament + League pages
+- Share URL banners with Copy/Open buttons
+- Firestore rules updated for public reads
+
+### Session 8 - Schedule Generator, Waivers, Mobile Nav, Family in Settings
+- **Schedule Generator in League Detail**: New "Scheduler" tab in league registration page. Configurable: Format, Match Length, Games Per Day (per facility), Max Games Per Team, Day Start Time, Break Between Games. Auto-generates round-robin or elimination schedules with timed slots.
+- **Elite Tournament Compliance + Roster Tabs**: Elite tournaments (isElite=true) get two additional amber-styled tabs: "Roster" (team overview, platform vs external) and "Compliance" (Individual Participant Waiver toggle, waiver text editor, Public Signature Portal URL, Official Squad Agreements status per team).
+- **Mobile Bottom Navigation**: 7-item bottom nav (Feed, Schedule, Leagues, Tourneys, Chats, Roster, More) with red active indicator, only visible on mobile (md:hidden).
+- **Family in Settings**: Blue "Household" card in Settings page with "Family Management" title, child count, and "Get Started"/"View Family" button linking to /family.
+- All tested via testing agent - 100% pass rate
 
 ## Pending User Actions
-1. **Redeploy Firestore Rules**: The updated rules at `/app/frontend/firestore.rules` now allow public reads for tournaments/leagues. User must redeploy to Firebase Console.
-2. **RevenueCat Key**: Add `NEXT_PUBLIC_REVENUECAT_PUBLIC_SDK_KEY` to `.env.local`
+1. **Redeploy Firestore Rules**: Updated rules allow public reads for tournaments/leagues
+2. **RevenueCat Key**: Add to `.env.local`
 
 ## Prioritized Backlog
 
 ### P1 (Next)
-- Schedule Generator integrated into League detail page (Tactical Schedule Generator)
-- Enhanced Elite Tournament: compliance waivers in tournament detail, team roster view
-- Family/Household accessible via Settings with parent-specific visibility
-- Mobile bottom navigation bar
+- Mobile responsive improvements for all pages
+- Push notifications
+- Email integration for broadcasts
 
 ### P2 (Backlog)
 - Real file upload for documents
-- Push notifications, email integration
-- Advanced analytics, player stats tracking
+- Advanced analytics (cross-team for club managers)
+- Player stats tracking
 - Public waiver signing page for tournaments
