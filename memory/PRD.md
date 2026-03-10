@@ -1,110 +1,78 @@
 # The Squad - Sports Team Management Platform
 
 ## Original Problem Statement
-Clone GitHub repo https://github.com/thisearlyseason/studio/tree/v2, get it running, fix errors, and build new features.
+Clone GitHub repo https://github.com/thisearlyseason/studio/tree/v2, get it running, fix errors, and build new features per user's Club Platform Extensions PRD.
 
 ## Architecture
-
-### Tech Stack
 - **Frontend**: Next.js 15 (App Router), TypeScript, Tailwind CSS, shadcn/ui
-- **Backend**: Firebase Auth + Firestore (real-time database)
+- **Backend**: Firebase Auth + Firestore (real-time database, client-side)
 - **Subscriptions**: RevenueCat (web SDK)
-- **AI**: Google Genkit (configured)
 - **Hosting**: Emergent platform, port 3000
 
-### Key Directories
+## Key Directories
 - `/app/frontend/src/app/(dashboard)/` - All dashboard pages
 - `/app/frontend/src/components/providers/team-provider.tsx` - Global state context
+- `/app/frontend/src/components/layout/Shell.tsx` - Sidebar and main layout
 - `/app/frontend/src/firebase/` - Firebase config, hooks, utilities
 - `/app/frontend/firestore.rules` - Firestore security rules
 
-### Firebase Project
-- Project ID: `studio-6850142148-fe343`
-- Config: `/app/frontend/src/firebase/config.ts` (hardcoded)
-- Anonymous auth: ENABLED (for demos)
-
-## Core Features (Existing)
-- **Auth**: Email/password + Anonymous (demo mode)
-- **Teams**: Create/join teams, roster management, squad codes
-- **Dashboard**: Feed, roster, schedule, playbook, chats
-- **Events**: Games, drills, events management
-- **League & Tournament**: Brackets, live scores, scorekeeper
-- **Club/Organization**: Multi-team management
-- **Subscriptions**: Free / Pro / Elite tiers via RevenueCat
-- **Demos**: Starter, Elite Squad, Player, Parent, Tournament, Club demos
-
-## Subscription Gating Logic
-- **Free features**: chat, schedule, score_tracking, basic_roster, playbook
-- **Pro features** (squad_pro and above): All club extension features (facilities, calendar, messaging, schedule_gen, documents, reports), tournaments, payments, attendance, analytics, etc.
-- **Elite League only**: club_branding (White Label Branding)
-- **Club Manager only**: organization, leagues (hub/management)
+## Subscription Tiers
+- **Free**: chat, schedule, score_tracking, basic_roster, playbook
+- **Pro** (squad_pro+): All club features, tournaments, payments, attendance, analytics, leagues (view), family
+- **Elite League only**: club_branding, leagues (manage/create)
+- **Club Manager**: organization hub
 
 ## What's Been Implemented
 
-### Session 1 (2026-03-10)
-1. Cloned v2 branch to /app/frontend
-2. Changed start script to `next dev -p 3000`
-3. Fixed missing TeamContext properties
-4. Added missing Member fields
-5. Added RevenueCat initialization in team-provider
-6. Added `full_roster_details` to hasFeature pro features
-7. Fixed FirebaseErrorListener - now shows toast instead of crashing app
-8. Added `plans` collection to Firestore rules
-9. Dependencies installed with yarn
-10. App running and demo flow working
+### Session 1 - Initial Setup (2026-03-10)
+- Cloned v2 branch, configured Next.js on port 3000
+- Fixed TypeScript/runtime errors in TeamContext, feed, RevenueCatPaywall
+- Added FirebaseErrorListener (toast instead of crash)
+- Installed dependencies with yarn
 
-### Session 2 (2026-03-10 - Club Platform Extensions)
-11. `/club/facilities` - Facility & field management
-12. `/club/calendar` - Club-wide calendar
-13. `/club/messaging` - Automated broadcast messaging
-14. `/club/schedule-generator` - Round-robin schedule generator
-15. `/club/documents` - Document management
-16. `/club/reports` - Analytics dashboard
-17. `/club/branding` - White-label branding
-18. `/tournament/[tourneyId]` - Tournament detail with brackets
-19. Shell navigation updated with organization items
-20. layout.tsx fixed to allow /club/* and /tournament/* without redirect
-21. Merged Firestore rules
+### Session 2 - Club Platform Extensions (2026-03-10)
+- Built all 7 club feature pages: facilities, calendar, messaging, schedule-generator, documents, reports, branding
+- Created ProGate component for feature gating
+- Added Shell navigation with Organization section
+- Fixed layout.tsx for /club/* and /tournament/* routes
+- Merged Firestore rules
 
-### Session 3 (2026-03-10 - Pro Gating + Firestore Rules)
-22. `hasFeature()` extended with club feature IDs
-23. `ProGate` component created
-24. All 7 club pages wrapped with ProGate
-25. Firestore rules updated with new collections
-26. Demo account support
+### Session 3 - Pro Gating (2026-03-10)
+- Extended hasFeature() with club feature IDs
+- Wrapped all club pages with ProGate
+- Updated Firestore rules with new collections
 
-### Session 4 (2026-03-10 - Demo Login Fix + Pro Access Refactor)
-27. **FIXED: Demo login flow** - `seedGuestDemoTeam` was never called. Added `useEffect` in team-provider.tsx that reads `seed_demo` URL param, calls `seedSubscriptionData` and `seedGuestDemoTeam`, then redirects to `/feed`
-28. **REFACTORED: Pro features scope** - Changed `clubId` to work for ALL Pro users (uses userId as scope), not just club managers
-29. **REFACTORED: Calendar page** - Now uses active team's events instead of club-scoped collectionGroup query
-30. **REFACTORED: Reports page** - Now uses active team's members, events, and games data
-31. **UPDATED: Messaging, Documents, Facilities, Schedule Gen** - `canManage` changed from `isClubManager || isStaff` to just `isStaff` (any Pro user's staff can manage)
-32. **RENAMED: Sidebar** - "Organization" section renamed to "Pro Tools"
-33. **FIXED: Branding visibility** - Now uses `hasFeature('club_branding')` instead of `isClubManager`
-34. All changes tested with testing agent - 100% pass rate
+### Session 4 - Demo Login Fix + Pro Access Refactor (2026-03-10)
+- **FIXED:** Demo login - seedGuestDemoTeam was never called. Added useEffect in team-provider.tsx
+- Refactored clubId to work for ALL Pro users (uses userId as scope)
+- Calendar and Reports refactored to team-scoped queries
+- Renamed sidebar "Organization" → "Pro Tools"
+
+### Session 5 - Family, Tournaments, Leagues, Squad Selector (2026-03-10)
+- **Family/Household Page** (`/family`): Guardian card, child registration dialog, join-team-for-child, activate-login, stats cards, linked-teams view
+- **Tournament Enhancements**: Import teams from platform, auto-advance bracket winners in elimination format, multi-round bracket generation with semifinals/finals, enhanced standings with GD/draws
+- **League Tab**: Now visible for all Pro users (not just elite_league). Only elite_league can create/manage leagues
+- **Squad Selector Enhanced**: Dropdown now includes Squad Profile, Create Starter Team, Create Pro Team (conditional on quota)
+- All changes tested with testing agent - 100% pass rate
 
 ## Pending User Actions
-1. **Firebase Rules Deployment** (REQUIRED):
-   - Go to: https://console.firebase.google.com/project/studio-6850142148-fe343/firestore/rules
-   - Copy contents of `/app/frontend/firestore.rules`
-   - Paste and click "Publish"
-2. **RevenueCat Key** (Optional - for subscriptions):
-   - Get key from: https://app.revenuecat.com -> API Keys
-   - Add to `/app/frontend/.env.local`: `NEXT_PUBLIC_REVENUECAT_PUBLIC_SDK_KEY=your_key`
+1. **Firebase Rules Deployment**: Go to Firebase Console → Firestore Rules → paste contents of `/app/frontend/firestore.rules`
+2. **RevenueCat Key**: Add to `.env.local`: `NEXT_PUBLIC_REVENUECAT_PUBLIC_SDK_KEY=your_key`
 
 ## Prioritized Backlog
 
-### P0 (Critical - User Action Required)
+### P0 (User Action Required)
 - Deploy Firestore security rules to Firebase Console
 - Add RevenueCat public SDK key
 
 ### P1 (High Priority)
-- Family / Household Accounts (from original PRD)
-- Tournament Management enhancements
-- Real file upload support (currently URL-only for documents)
+- Real file upload support (currently URL-only for documents/files)
+- Push notifications for broadcasts and alerts
+- Email integration for team communication
 
 ### P2 (Nice to Have)
 - Mobile responsive improvements
-- Push notifications
-- Email integration for broadcasts
 - Advanced analytics (cross-team comparisons for club managers)
+- Tournament scheduling with date/time per match
+- Waiver/consent management for minors
+- Player stats tracking
