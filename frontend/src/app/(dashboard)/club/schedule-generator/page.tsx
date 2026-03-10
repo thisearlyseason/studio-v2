@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { useTeam } from '@/components/providers/team-provider';
+import { ProGate } from '@/components/ProGate';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, addDoc, where } from 'firebase/firestore';
 import { Card, CardContent } from '@/components/ui/card';
@@ -128,6 +129,7 @@ export default function ScheduleGeneratorPage() {
   const canUse = isClubManager || isStaff;
 
   return (
+    <ProGate feature="club_schedule_gen">
     <div className="space-y-10 pb-20 animate-in fade-in duration-500">
       <div className="space-y-1">
         <Badge className="bg-primary/10 text-primary border-none font-black uppercase tracking-widest text-[9px] h-6 px-3">Auto-Gen</Badge>
@@ -242,5 +244,6 @@ export default function ScheduleGeneratorPage() {
         </div>
       </div>
     </div>
+  </ProGate>
   );
 }

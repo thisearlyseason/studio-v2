@@ -465,6 +465,19 @@ export function TeamProvider({ children }: { children: ReactNode }) {
     const proFeatures = ['tournaments', 'payments', 'attendance', 'documents', 'analytics', 'automation', 'full_roster', 'full_roster_details', 'live_feed_read', 'high_priority_alerts', 'league_registration', 'elite_tournament'];
     if (proFeatures.includes(featureId)) return isPro;
 
+    // ── Club-level Pro features (squad_pro, elite_teams, elite_league) ──────────
+    const clubProFeatures = ['club_facilities', 'club_calendar', 'club_messaging', 'club_schedule_gen', 'club_documents', 'club_reports'];
+    if (clubProFeatures.includes(featureId)) {
+      const plan = userProfile?.subscriptionPlan || 'free';
+      return plan === 'squad_pro' || plan === 'elite_teams' || plan === 'elite_league' || plan === 'squad_organization';
+    }
+
+    // ── Elite League only feature ─────────────────────────────────────────────
+    if (featureId === 'club_branding') {
+      const plan = userProfile?.subscriptionPlan || 'free';
+      return plan === 'elite_league' || plan === 'squad_organization';
+    }
+
     return false;
   }, [userProfile, isPro, isClubManager, isLeagueManager]);
 

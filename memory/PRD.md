@@ -58,7 +58,15 @@ Clone GitHub repo https://github.com/thisearlyseason/studio/tree/v2, get it runn
 20. ✅ layout.tsx fixed to allow /club/* and /tournament/* without team redirect
 21. ✅ Merged Firestore rules (console version + app version combined)
 
-## Known Issues / Pending Actions (User Must Do)
+## What's Been Implemented (Session 3 - 2026-03-10 - Pro Gating + Firestore Rules)
+22. ✅ `hasFeature()` extended with 7 new club feature IDs:
+    - `club_facilities`, `club_calendar`, `club_messaging`, `club_schedule_gen`, `club_documents`, `club_reports` → Pro (squad_pro, elite_teams, elite_league)
+    - `club_branding` → Elite League only
+23. ✅ `ProGate` component created — reusable gating UI with tier-aware design (red for Pro, amber/gold for Elite League)
+24. ✅ All 7 club pages wrapped with ProGate — each page blocked at correct subscription tier
+25. ✅ Firestore rules updated with 3 new collections: `facilities/{facilityId}/fields`, `documents`, `clubMessages`
+26. ✅ Demo account support: `isDemoTeam(clubId)` bypass + `squad_organization` plan compatibility
+27. ✅ Organizations rules fixed: `orgId == request.auth.uid` allows branding writes by demo users
 1. **Firebase Rules Deployment** (REQUIRED):
    - Go to: https://console.firebase.google.com/project/studio-6850142148-fe343/firestore/rules
    - Copy contents of `/app/frontend/firestore.rules`

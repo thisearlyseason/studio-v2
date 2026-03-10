@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useTeam } from '@/components/providers/team-provider';
+import { ProGate } from '@/components/ProGate';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, addDoc, deleteDoc, doc, where, orderBy } from 'firebase/firestore';
 import { Card, CardContent } from '@/components/ui/card';
@@ -92,6 +93,7 @@ export default function DocumentsPage() {
   const getDocIcon = (type: string) => DOC_TYPES.find(d => d.value === type)?.icon || FileText;
 
   return (
+    <ProGate feature="club_documents">
     <div className="space-y-10 pb-20 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-1">
@@ -230,5 +232,6 @@ export default function DocumentsPage() {
         </DialogContent>
       </Dialog>
     </div>
+  </ProGate>
   );
 }

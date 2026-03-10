@@ -169,21 +169,72 @@ service cloud.firestore {
       }
     }
 
-    // ── ORGANIZATIONS ─────────────────────────────────────────────────────────
+    // ── ORGANIZATIONS (Club Hub + Branding) ──────────────────────────────────
+    // Demo clubs use orgId = user UID (not demo_ prefixed).
+    // Allow write if owner or super admin.
 
     match /organizations/{orgId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn();
-      allow update, delete: if isSignedIn() && (
+      allow update: if isSignedIn() && (
         isSuperAdmin() ||
+        orgId == request.auth.uid ||
         resource.data.get('ownerUserId', '') == request.auth.uid ||
         isDemoTeam(orgId)
+      );
+      allow delete: if isSignedIn() && (
+        isSuperAdmin() ||
+        resource.data.get('ownerUserId', '') == request.auth.uid
       );
 
       match /facilities/{fId} { allow read, write: if isSignedIn(); }
     }
 
-    // ── TOURNAMENTS & MATCHES ─────────────────────────────────────────────────
+    // ── FACILITIES (Club Venues + Fields) ─────────────────────────────────────
+    // Accessible by any signed-in user; demo accounts use clubId = their own UID.
+    // Write restricted to the owner of the club (clubId == uid) or super admin.
+
+    match /facilities/{facilityId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isSignedIn() && (
+        isSuperAdmin() ||
+        resource.data.get('clubId', '') == request.auth.uid ||
+        isDemoTeam(resource.data.get('clubId', ''))
+      );
+
+      // Fields / Courts subcollection
+      match /fields/{fieldId} {
+        allow read: if isSignedIn();
+        allow write: if isSignedIn();
+      }
+    }
+
+    // ── CLUB DOCUMENTS (File Library) ─────────────────────────────────────────
+    // Waivers, policies, registration forms. Scoped by clubId in queries.
+
+    match /documents/{documentId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isSignedIn() && (
+        isSuperAdmin() ||
+        resource.data.get('clubId', '') == request.auth.uid ||
+        isDemoTeam(resource.data.get('clubId', ''))
+      );
+    }
+
+    // ── CLUB BROADCASTS / MESSAGES ────────────────────────────────────────────
+    // Club-wide announcements sent to multiple teams.
+
+    match /clubMessages/{messageId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isSignedIn() && (
+        isSuperAdmin() ||
+        resource.data.get('clubId', '') == request.auth.uid ||
+        isDemoTeam(resource.data.get('clubId', ''))
+      );
+    }
 
     match /tournaments/{tourneyId} {
       allow read: if isSignedIn();

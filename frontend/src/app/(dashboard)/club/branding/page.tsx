@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTeam } from '@/components/providers/team-provider';
+import { ProGate } from '@/components/ProGate';
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 import { Card, CardContent } from '@/components/ui/card';
@@ -81,6 +82,7 @@ export default function BrandingPage() {
   const update = (key: keyof BrandingConfig, value: string) => setBrand(b => ({ ...b, [key]: value }));
 
   return (
+    <ProGate feature="club_branding" tier="elite_league">
     <div className="space-y-10 pb-20 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-1">
@@ -232,5 +234,6 @@ export default function BrandingPage() {
         </div>
       </div>
     </div>
+  </ProGate>
   );
 }

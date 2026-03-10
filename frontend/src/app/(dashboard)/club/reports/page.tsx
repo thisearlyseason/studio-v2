@@ -2,6 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { useTeam } from '@/components/providers/team-provider';
+import { ProGate } from '@/components/ProGate';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collectionGroup, collection, query, where, orderBy, limit } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -77,6 +78,7 @@ export default function ReportsPage() {
   ];
 
   return (
+    <ProGate feature="club_reports">
     <div className="space-y-10 pb-20 animate-in fade-in duration-500">
       <div className="space-y-1">
         <Badge className="bg-primary/10 text-primary border-none font-black uppercase tracking-widest text-[9px] h-6 px-3">Intelligence Hub</Badge>
@@ -209,5 +211,6 @@ export default function ReportsPage() {
         </div>
       )}
     </div>
+  </ProGate>
   );
 }

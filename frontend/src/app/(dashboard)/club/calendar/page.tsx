@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { useTeam } from '@/components/providers/team-provider';
+import { ProGate } from '@/components/ProGate';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collectionGroup, query, where, orderBy } from 'firebase/firestore';
 import { Badge } from '@/components/ui/badge';
@@ -72,6 +73,7 @@ export default function ClubCalendarPage() {
   const paddingDays = Array(firstDayOfWeek).fill(null);
 
   return (
+    <ProGate feature="club_calendar">
     <div className="space-y-8 pb-20 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-1">
@@ -210,5 +212,6 @@ export default function ClubCalendarPage() {
         </div>
       </div>
     </div>
+  </ProGate>
   );
 }
