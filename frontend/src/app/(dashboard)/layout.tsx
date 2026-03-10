@@ -41,7 +41,7 @@ export default function DashboardLayout({
                         pathname === '/pricing' ||
                         pathname.startsWith('/club/') ||
                         pathname.startsWith('/tournament') ||
-                        pathname.startsWith('/leagues/registration') ||
+                        pathname.startsWith('/leagues') ||
                         pathname.startsWith('/register/league');
     
     if (teams.length === 0 && !isSetupPage) {

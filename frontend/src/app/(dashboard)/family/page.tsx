@@ -1,323 +1,324 @@
-
 "use client";
 
-import React, { useState, useMemo } from 'react';
-import { useTeam, PlayerProfile, Team } from '@/components/providers/team-provider';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import React, { useState } from 'react';
+import { useTeam } from '@/components/providers/team-provider';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { 
-  Baby, 
-  Plus, 
-  ChevronRight, 
-  ShieldCheck, 
-  Calendar, 
-  User, 
-  Users, 
-  Loader2,
-  Lock,
-  Signature,
-  AtSign,
-  Key,
-  ShieldAlert,
-  ArrowRight,
-  ClipboardCheck,
-  CheckCircle2,
-  AlertCircle,
-  Info
-} from 'lucide-react';
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle, 
-  DialogTrigger,
-  DialogFooter,
-  DialogDescription
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter
 } from '@/components/ui/dialog';
-import { toast } from '@/hooks/use-toast';
-import { format, differenceInYears } from 'date-fns';
-import { useRouter } from 'next/navigation';
+import {
+  Home,
+  Plus,
+  Users,
+  Shield,
+  Calendar,
+  Trophy,
+  Loader2,
+  UserPlus,
+  Mail,
+  Baby
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { toast } from '@/hooks/use-toast';
 
-function WaiverComplianceHub({ child, isOpen, onOpenChange }: { child: PlayerProfile, isOpen: boolean, onOpenChange: (o: boolean) => void }) {
-  const { teams, signWaiver } = useTeam();
-  
-  const joinedTeams = useMemo(() => {
-    return teams.filter(t => child.joinedTeamIds?.includes(t.id));
-  }, [teams, child.joinedTeamIds]);
+export default function FamilyPage() {
+  const {
+    user,
+    myChildren,
+    teams,
+    registerChild,
+    upgradeChildToLogin,
+    joinTeamWithCode
+  } = useTeam();
 
-  const [isSigning, setIsSigning] = useState(false);
-
-  const handleSignAll = async () => {
-    setIsSigning(true);
-    await signWaiver(child.id, 'v1.0_PRO');
-    setIsSigning(false);
-    toast({ title: "Compliance Verified", description: "All team waivers updated for this season." });
-    onOpenChange(false);
-  };
-
-  return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="rounded-[2.5rem] sm:max-w-xl border-none shadow-2xl p-0 overflow-hidden">
-        <div className="h-2 bg-primary w-full" />
-        <div className="p-8 space-y-8">
-          <DialogHeader>
-            <DialogTitle className="text-3xl font-black uppercase tracking-tight">Compliance Hub</DialogTitle>
-            <DialogDescription className="font-bold text-primary uppercase text-[10px] tracking-widest">Waiver & Insurance Audit: {child.firstName}</DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4">
-            <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">Active Squads</p>
-            <div className="space-y-2">
-              {joinedTeams.length > 0 ? joinedTeams.map(t => (
-                <div key={t.id} className="flex items-center justify-between p-4 bg-muted/30 rounded-2xl border">
-                  <div className="flex items-center gap-3">
-                    <div className="bg-white p-2 rounded-lg shadow-sm border"><Users className="h-4 w-4 text-primary" /></div>
-                    <span className="font-black text-sm uppercase">{t.name}</span>
-                  </div>
-                  <Badge variant="outline" className="text-[8px] font-black uppercase border-amber-500/20 text-amber-600">Pending Signature</Badge>
-                </div>
-              )) : (
-                <div className="p-10 text-center border-2 border-dashed rounded-3xl opacity-40">
-                  <p className="text-xs font-black uppercase">No squads joined yet</p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="bg-primary/5 p-6 rounded-[2rem] border-2 border-dashed border-primary/20 space-y-4">
-            <div className="flex items-center gap-3">
-              <ShieldAlert className="h-5 w-5 text-primary" />
-              <h4 className="text-[10px] font-black uppercase tracking-widest text-primary">Master Agreement</h4>
-            </div>
-            <p className="text-[11px] font-medium leading-relaxed italic text-muted-foreground">
-              By signing below, you authorize participation in all listed squads and verify that medical insurance data is current for the {new Date().getFullYear()} season.
-            </p>
-          </div>
-
-          <DialogFooter>
-            <Button className="w-full h-16 rounded-2xl text-lg font-black shadow-xl" onClick={handleSignAll} disabled={isSigning || joinedTeams.length === 0}>
-              {isSigning ? <Loader2 className="h-6 w-6 animate-spin" /> : "Verify & Sign Legally"}
-            </Button>
-          </DialogFooter>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-export default function FamilyDashboardPage() {
-  const { user, myChildren, registerChild, upgradeChildToLogin, teams } = useTeam();
-  const router = useRouter();
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [newChild, setNewChild] = useState({ firstName: '', lastName: '', dob: '' });
-  
-  const [selectedChildForWaiver, setSelectedChildForWaiver] = useState<PlayerProfile | null>(null);
+  const [isJoinOpen, setIsJoinOpen] = useState(false);
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
-  const [upgradeEmail, setUpgradeEmail] = useState('');
-  const [targetChildId, setTargetChildId] = useState<string | null>(null);
+  const [selectedChild, setSelectedChild] = useState<any>(null);
 
-  if (user?.role !== 'parent') {
-    return (
-      <div className="py-24 text-center space-y-6 max-w-md mx-auto">
-        <div className="bg-muted p-6 rounded-[3rem] opacity-20"><Users className="h-16 w-16 mx-auto" /></div>
-        <h1 className="text-3xl font-black uppercase">Guardian Access Only</h1>
-        <p className="text-muted-foreground font-bold text-sm uppercase tracking-widest">This dashboard is reserved for parent accounts managing minor players.</p>
-      </div>
-    );
-  }
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [dob, setDob] = useState('');
+  const [isAdding, setIsAdding] = useState(false);
+
+  const [joinCode, setJoinCode] = useState('');
+  const [joinPosition] = useState('Player');
+  const [isJoining, setIsJoining] = useState(false);
+
+  const [upgradeEmail, setUpgradeEmail] = useState('');
 
   const handleAddChild = async () => {
-    if (!newChild.firstName || !newChild.lastName || !newChild.dob) return;
-    setIsProcessing(true);
+    if (!firstName.trim() || !lastName.trim() || !dob) return;
+    setIsAdding(true);
     try {
-      await registerChild(newChild.firstName, newChild.lastName, newChild.dob);
+      await registerChild(firstName, lastName, dob);
+      toast({ title: "Child Registered", description: `${firstName} ${lastName} has been added to your household.` });
+      setFirstName('');
+      setLastName('');
+      setDob('');
       setIsAddOpen(false);
-      setNewChild({ firstName: '', lastName: '', dob: '' });
-      toast({ title: "Player Registered", description: "Your child has been added to your hub." });
+    } catch {
+      toast({ title: "Registration Failed", variant: "destructive" });
     } finally {
-      setIsProcessing(false);
+      setIsAdding(false);
+    }
+  };
+
+  const handleJoinTeam = async () => {
+    if (!joinCode.trim() || !selectedChild) return;
+    setIsJoining(true);
+    try {
+      const result = await joinTeamWithCode(joinCode, selectedChild.id, joinPosition);
+      if (result) {
+        toast({ title: "Team Joined", description: `${selectedChild.firstName} has been added to the team.` });
+        setJoinCode('');
+        setIsJoinOpen(false);
+      }
+    } catch {
+      toast({ title: "Join Failed", variant: "destructive" });
+    } finally {
+      setIsJoining(false);
     }
   };
 
   const handleUpgrade = async () => {
-    if (!targetChildId || !upgradeEmail) return;
-    setIsProcessing(true);
-    await upgradeChildToLogin(targetChildId, upgradeEmail);
-    setIsProcessing(false);
-    setIsUpgradeOpen(false);
+    if (!upgradeEmail.trim() || !selectedChild) return;
+    await upgradeChildToLogin(selectedChild.id, upgradeEmail);
     setUpgradeEmail('');
+    setIsUpgradeOpen(false);
+    toast({ title: "Activation Sent", description: `Login invite sent to ${upgradeEmail}` });
   };
 
-  return (
-    <div className="space-y-10 pb-20">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-1">
-          <Badge className="bg-primary/10 text-primary border-none font-black uppercase tracking-widest text-[9px] h-6 px-3">Family Hub</Badge>
-          <h1 className="text-4xl md:text-5xl font-black tracking-tighter uppercase leading-none">Guardianship</h1>
-          <p className="text-muted-foreground font-bold uppercase tracking-[0.2em] text-[10px] ml-1">Managing {myChildren.length} Minor Players</p>
-        </div>
+  const childTeams = (child: any) => {
+    const ids = child.joinedTeamIds || [];
+    return teams.filter(t => ids.includes(t.id));
+  };
 
-        <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-          <DialogTrigger asChild>
-            <Button className="h-14 px-8 rounded-2xl text-lg font-black shadow-xl shadow-primary/20">
-              <Plus className="h-5 w-5 mr-2" /> Register New Player
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="rounded-[2.5rem] border-none shadow-2xl p-10">
-            <DialogHeader>
-              <DialogTitle className="text-3xl font-black uppercase tracking-tight">Athlete Data</DialogTitle>
-              <DialogDescription className="font-bold text-primary text-[10px] uppercase tracking-widest">Under-18 Enrollment Hub</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-6 py-6">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest">First Name</Label>
-                  <Input value={newChild.firstName} onChange={e => setNewChild({...newChild, firstName: e.target.value})} className="h-12 rounded-xl border-2 font-bold" />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest">Last Name</Label>
-                  <Input value={newChild.lastName} onChange={e => setNewChild({...newChild, lastName: e.target.value})} className="h-12 rounded-xl border-2 font-bold" />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest">Date of Birth</Label>
-                <Input type="date" value={newChild.dob} onChange={e => setNewChild({...newChild, dob: e.target.value})} className="h-12 rounded-xl border-2 font-black" />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button className="w-full h-14 rounded-2xl text-lg font-black shadow-xl" onClick={handleAddChild} disabled={isProcessing}>
-                {isProcessing ? <Loader2 className="h-5 w-5 animate-spin" /> : "Enroll Athlete"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+  const totalMembers = myChildren.length + 1;
+
+  return (
+    <div className="space-y-10 pb-20 animate-in fade-in duration-500">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="space-y-1">
+          <Badge className="bg-primary/10 text-primary border-none font-black uppercase tracking-widest text-[9px] h-6 px-3">Household Hub</Badge>
+          <h1 data-testid="family-heading" className="text-4xl md:text-5xl font-black tracking-tighter uppercase leading-none">Family</h1>
+          <p className="text-muted-foreground font-bold uppercase tracking-[0.2em] text-[10px] ml-1">Manage your household members and linked teams</p>
+        </div>
+        <Button data-testid="add-child-btn" onClick={() => setIsAddOpen(true)} className="h-14 px-8 rounded-2xl text-lg font-black shadow-xl shadow-primary/20">
+          <Plus className="h-5 w-5 mr-2" /> Add Child
+        </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        {myChildren.map((child) => {
-          const age = differenceInYears(new Date(), new Date(child.dateOfBirth));
-          const joinedTeams = teams.filter(t => child.joinedTeamIds?.includes(t.id));
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[
+          { label: 'Members', value: totalMembers, icon: Users, color: 'bg-primary text-white' },
+          { label: 'Children', value: myChildren.length, icon: Baby, color: 'bg-black text-white' },
+          { label: 'Linked Teams', value: myChildren.reduce((sum, c) => sum + (c.joinedTeamIds?.length || 0), 0), icon: Shield, color: 'bg-white ring-1 ring-black/10' },
+          { label: 'Your Teams', value: teams.length, icon: Trophy, color: 'bg-primary/10' },
+        ].map(({ label, value, icon: Icon, color }) => (
+          <Card key={label} className={cn("rounded-[2.5rem] border-none shadow-md overflow-hidden", color)}>
+            <CardContent className="p-6 space-y-2">
+              <Icon className="h-8 w-8 opacity-30" />
+              <p className="text-3xl font-black leading-none">{value}</p>
+              <p className="text-[9px] font-black uppercase tracking-widest opacity-60">{label}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
 
-          return (
-            <Card key={child.id} className="rounded-[3rem] border-none shadow-2xl overflow-hidden ring-1 ring-black/5 bg-white flex flex-col group">
-              <div className="h-2 hero-gradient w-full" />
-              <CardContent className="p-8 lg:p-10 space-y-8 flex-1">
-                <div className="flex justify-between items-start">
-                  <div className="bg-primary/5 p-5 rounded-[1.5rem] text-primary shadow-inner">
-                    <Baby className="h-10 w-10" />
-                  </div>
-                  <Badge variant="secondary" className="bg-black text-white border-none font-black uppercase tracking-widest text-[10px] h-7 px-4 shadow-lg">{age} Years Old</Badge>
-                </div>
-                
-                <div className="space-y-1">
-                  <h3 className="text-3xl font-black uppercase tracking-tight">{child.firstName} {child.lastName}</h3>
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">Minor Player Hub • Guardian ID: {user?.id.slice(-4)}</p>
-                </div>
+      <Card className="rounded-[2.5rem] border-none shadow-xl bg-black text-white overflow-hidden relative">
+        <div className="absolute top-0 right-0 p-8 opacity-5 -rotate-12 pointer-events-none">
+          <Home className="h-48 w-48" />
+        </div>
+        <CardContent className="p-8 relative z-10">
+          <div className="flex items-center gap-6">
+            <Avatar className="h-16 w-16 rounded-2xl border-2 border-white/20 shadow-xl">
+              <AvatarFallback className="bg-primary text-white font-black text-xl">{user?.name?.[0] || '?'}</AvatarFallback>
+            </Avatar>
+            <div>
+              <Badge className="bg-primary text-white border-none font-black text-[8px] uppercase tracking-widest mb-1">Guardian</Badge>
+              <h2 className="text-2xl font-black uppercase tracking-tight">{user?.name || 'Guardian'}</h2>
+              <p className="text-white/50 text-[10px] font-bold uppercase tracking-widest mt-1">{user?.email} &bull; {teams.length} teams</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
-                <div className="space-y-4 pt-4 border-t">
-                  <div className="flex items-center justify-between px-1">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Joined Squads</p>
-                    <Badge variant="outline" className="text-[8px] font-black border-primary/20 text-primary">{joinedTeams.length} TOTAL</Badge>
-                  </div>
-                  <div className="space-y-2">
-                    {joinedTeams.map(t => (
-                      <div key={t.id} className="flex items-center gap-3 p-3 bg-muted/30 rounded-2xl border">
-                        <Users className="h-4 w-4 text-primary" />
-                        <span className="text-xs font-black uppercase tracking-tight truncate">{t.name}</span>
+      <div className="space-y-6">
+        <div className="flex items-center justify-between px-2">
+          <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Household Members</h2>
+          <Badge variant="outline" className="text-[8px] font-black border-primary/20 text-primary">{myChildren.length} REGISTERED</Badge>
+        </div>
+
+        {myChildren.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {myChildren.map((child) => {
+              const cTeams = childTeams(child);
+              return (
+                <Card key={child.id} className="rounded-[2.5rem] border-none shadow-xl ring-1 ring-black/5 overflow-hidden hover:shadow-2xl transition-all group">
+                  <div className="h-1.5 w-full bg-primary group-hover:bg-black transition-colors" />
+                  <CardContent className="p-8 space-y-5">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-4">
+                        <Avatar className="h-14 w-14 rounded-2xl border-2 border-primary/10 shadow-inner">
+                          <AvatarFallback className="bg-primary/10 text-primary font-black text-lg">{child.firstName[0]}{child.lastName[0]}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <h3 className="text-xl font-black uppercase tracking-tight leading-none">{child.firstName} {child.lastName}</h3>
+                          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">
+                            <Calendar className="inline h-3 w-3 mr-1" />Born {new Date(child.dateOfBirth).toLocaleDateString()}
+                          </p>
+                        </div>
                       </div>
-                    ))}
-                    {joinedTeams.length === 0 && (
-                      <Button variant="ghost" className="w-full h-12 rounded-2xl border-2 border-dashed text-[10px] font-black uppercase text-muted-foreground hover:bg-primary/5 hover:text-primary hover:border-primary/20" onClick={() => router.push('/teams/join')}>
-                        <Plus className="h-4 w-4 mr-2" /> Enroll in first squad
+                      <div className="flex flex-col items-end gap-1">
+                        {child.isMinor && <Badge variant="outline" className="text-[8px] font-black uppercase border-amber-500/30 text-amber-600">Minor</Badge>}
+                        {child.hasLogin ? (
+                          <Badge className="bg-green-500 text-white border-none text-[8px] font-black">Active Login</Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-[8px] font-black border-muted-foreground/30">No Login</Badge>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Linked Teams</p>
+                      {cTeams.length > 0 ? cTeams.map(t => (
+                        <div key={t.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-xl">
+                          <div className="flex items-center gap-2">
+                            <Shield className="h-4 w-4 text-primary" />
+                            <span className="text-xs font-black uppercase">{t.name}</span>
+                          </div>
+                          {t.isPro && <Badge className="bg-amber-500 text-white border-none text-[7px] font-black h-4 px-1">PRO</Badge>}
+                        </div>
+                      )) : (
+                        <p className="text-[10px] font-bold text-muted-foreground italic">Not linked to any team yet</p>
+                      )}
+                    </div>
+
+                    <div className="flex gap-2 pt-2">
+                      <Button variant="outline" className="flex-1 h-10 rounded-xl font-black uppercase text-[9px] tracking-widest" onClick={() => { setSelectedChild(child); setIsJoinOpen(true); }} data-testid={`join-team-${child.id}`}>
+                        <UserPlus className="h-3 w-3 mr-1.5" /> Join Team
                       </Button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 pt-4">
-                  <Button variant="outline" className="rounded-2xl h-14 border-2 font-black uppercase text-[10px] tracking-widest flex flex-col items-center justify-center gap-1 group-hover:border-primary transition-colors" onClick={() => setSelectedChildForWaiver(child)}>
-                    <Signature className="h-4 w-4 text-primary" />
-                    <span>Sign Waivers</span>
-                  </Button>
-                  <Button variant="outline" className="rounded-2xl h-14 border-2 font-black uppercase text-[10px] tracking-widest flex flex-col items-center justify-center gap-1" onClick={() => { setTargetChildId(child.id); setIsUpgradeOpen(true); }} disabled={child.hasLogin}>
-                    <Key className={cn("h-4 w-4", child.hasLogin ? "text-green-600" : "text-amber-600")} />
-                    <span>{child.hasLogin ? "Login Enabled" : "Enable Login"}</span>
-                  </Button>
-                </div>
-              </CardContent>
-              <CardFooter className="px-8 lg:px-10 pb-8 pt-0">
-                <Button className="w-full h-14 rounded-2xl bg-black text-white font-black uppercase text-xs tracking-widest shadow-xl group-hover:bg-primary transition-colors" onClick={() => router.push('/teams/join')}>
-                  Deploy to New Team <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </CardFooter>
-            </Card>
-          );
-        })}
-
-        {myChildren.length === 0 && (
-          <div className="col-span-full py-24 text-center border-2 border-dashed rounded-[3rem] bg-muted/10 opacity-40">
-            <Baby className="h-12 w-12 mx-auto mb-4" />
-            <p className="text-sm font-black uppercase tracking-widest">No players registered under your hub yet.</p>
+                      {!child.hasLogin && (
+                        <Button variant="outline" className="flex-1 h-10 rounded-xl font-black uppercase text-[9px] tracking-widest border-primary/20 text-primary hover:bg-primary hover:text-white" onClick={() => { setSelectedChild(child); setIsUpgradeOpen(true); }} data-testid={`upgrade-${child.id}`}>
+                          <Mail className="h-3 w-3 mr-1.5" /> Activate Login
+                        </Button>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="py-20 text-center bg-muted/10 rounded-[3rem] border-2 border-dashed space-y-4 opacity-40">
+            <Baby className="h-12 w-12 mx-auto" />
+            <p className="text-sm font-black uppercase tracking-widest">No children registered yet</p>
+            <p className="text-xs font-bold text-muted-foreground">Add a child to manage their team memberships and activities.</p>
           </div>
         )}
       </div>
 
-      <Dialog open={isUpgradeOpen} onOpenChange={setIsUpgradeOpen}>
-        <DialogContent className="rounded-[2.5rem] sm:max-w-md border-none shadow-2xl p-8">
-          <DialogHeader>
-            <DialogTitle className="text-2xl font-black uppercase tracking-tight">Activate Player Features</DialogTitle>
-            <DialogDescription className="font-bold text-amber-600 uppercase text-[10px] tracking-widest">Authorize Direct Platform Access</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-6 py-4">
-            <div className="bg-amber-50 p-5 rounded-2xl border border-amber-200 space-y-2">
-              <p className="text-[11px] font-bold text-amber-900 leading-relaxed italic">
-                Enabling a login allows the athlete to RSVP, chat, and study playbooks directly. As a guardian, you retain full monitoring control over their account interactions.
-              </p>
+      {/* Add Child Dialog */}
+      <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
+        <DialogContent className="rounded-[2.5rem] border-none shadow-2xl sm:max-w-md overflow-hidden p-0">
+          <div className="h-2 bg-primary w-full" />
+          <div className="p-8 space-y-6">
+            <DialogHeader>
+              <DialogTitle className="text-2xl font-black uppercase tracking-tight">Register Child</DialogTitle>
+              <DialogDescription className="font-bold text-primary uppercase tracking-widest text-[10px]">Add a minor to your household</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest">First Name</Label>
+                  <Input data-testid="child-first-name" value={firstName} onChange={e => setFirstName(e.target.value)} className="h-12 rounded-xl font-bold border-2" placeholder="Jordan" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest">Last Name</Label>
+                  <Input data-testid="child-last-name" value={lastName} onChange={e => setLastName(e.target.value)} className="h-12 rounded-xl font-bold border-2" placeholder="Smith" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest">Date of Birth</Label>
+                <Input data-testid="child-dob" type="date" value={dob} onChange={e => setDob(e.target.value)} className="h-12 rounded-xl font-bold border-2" />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest ml-1">Athlete Email Address</Label>
-              <Input 
-                type="email" 
-                placeholder="athlete@example.com" 
-                value={upgradeEmail} 
-                onChange={e => setUpgradeEmail(e.target.value)}
-                className="h-12 rounded-xl font-bold" 
-              />
-            </div>
+            <DialogFooter>
+              <Button data-testid="register-child-submit" className="w-full h-14 rounded-2xl text-lg font-black shadow-xl" onClick={handleAddChild} disabled={isAdding || !firstName.trim() || !lastName.trim() || !dob}>
+                {isAdding ? <Loader2 className="h-5 w-5 animate-spin" /> : "Register Child"}
+              </Button>
+            </DialogFooter>
           </div>
-          <DialogFooter>
-            <Button className="w-full h-14 rounded-2xl text-lg font-black bg-black text-white shadow-xl shadow-black/20" onClick={handleUpgrade} disabled={!upgradeEmail || isProcessing}>
-              {isProcessing ? <Loader2 className="h-5 w-5 animate-spin" /> : "Dispatch Activation Email"}
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {selectedChildForWaiver && (
-        <WaiverComplianceHub 
-          child={selectedChildForWaiver} 
-          isOpen={!!selectedChildForWaiver} 
-          onOpenChange={(o) => !o && setSelectedChildForWaiver(null)} 
-        />
-      )}
+      {/* Join Team Dialog */}
+      <Dialog open={isJoinOpen} onOpenChange={setIsJoinOpen}>
+        <DialogContent className="rounded-[2.5rem] border-none shadow-2xl sm:max-w-md overflow-hidden p-0">
+          <div className="h-2 bg-primary w-full" />
+          <div className="p-8 space-y-6">
+            <DialogHeader>
+              <DialogTitle className="text-2xl font-black uppercase tracking-tight">Join Team</DialogTitle>
+              <DialogDescription className="font-bold text-primary uppercase tracking-widest text-[10px]">
+                {selectedChild ? `Joining as ${selectedChild.firstName} ${selectedChild.lastName}` : 'Select child'}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest">Squad Code</Label>
+                <Input data-testid="join-code-input" value={joinCode} onChange={e => setJoinCode(e.target.value)} placeholder="Enter team code" className="h-12 rounded-xl font-bold border-2 uppercase" />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button data-testid="join-team-submit" className="w-full h-14 rounded-2xl text-lg font-black shadow-xl" onClick={handleJoinTeam} disabled={isJoining || !joinCode.trim()}>
+                {isJoining ? <Loader2 className="h-5 w-5 animate-spin" /> : "Join Squad"}
+              </Button>
+            </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
 
-      <Card className="rounded-[3rem] border-none shadow-2xl bg-black text-white overflow-hidden relative">
-        <div className="absolute top-0 right-0 p-10 opacity-10 -rotate-12 pointer-events-none">
-          <ShieldCheck className="h-48 w-48" />
-        </div>
-        <CardContent className="p-12 relative z-10 space-y-6">
-          <Badge className="bg-primary text-white border-none font-black text-[10px] px-4 h-7">Legal Infrastructure</Badge>
-          <h2 className="text-4xl font-black tracking-tight leading-tight uppercase">Unified Guardian Control</h2>
-          <p className="text-white/60 font-medium text-lg leading-relaxed max-w-2xl">
-            You maintain absolute legal authority over your children's data and coordination hub. Minor players appear on team rosters but their direct platform access is optional and managed by you, ensuring compliance with global child safety standards.
-          </p>
-        </CardContent>
-      </Card>
+      {/* Upgrade Login Dialog */}
+      <Dialog open={isUpgradeOpen} onOpenChange={setIsUpgradeOpen}>
+        <DialogContent className="rounded-[2.5rem] border-none shadow-2xl sm:max-w-md overflow-hidden p-0">
+          <div className="h-2 bg-primary w-full" />
+          <div className="p-8 space-y-6">
+            <DialogHeader>
+              <DialogTitle className="text-2xl font-black uppercase tracking-tight">Activate Login</DialogTitle>
+              <DialogDescription className="font-bold text-primary uppercase tracking-widest text-[10px]">
+                {selectedChild ? `Sending invite for ${selectedChild.firstName}` : 'Select child'}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest">Email Address</Label>
+                <Input data-testid="upgrade-email" type="email" value={upgradeEmail} onChange={e => setUpgradeEmail(e.target.value)} placeholder="child@email.com" className="h-12 rounded-xl font-bold border-2" />
+              </div>
+              <div className="p-4 bg-primary/5 rounded-xl border-2 border-dashed border-primary/20">
+                <p className="text-[10px] font-bold text-muted-foreground leading-relaxed">
+                  An activation email will be sent to create their own login. They'll be able to view schedules, chat with the team, and see their stats independently.
+                </p>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button data-testid="send-invite-submit" className="w-full h-14 rounded-2xl text-lg font-black shadow-xl" onClick={handleUpgrade} disabled={!upgradeEmail.trim()}>
+                Send Activation
+              </Button>
+            </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

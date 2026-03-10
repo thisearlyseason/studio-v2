@@ -3,19 +3,20 @@
 import React, { useState, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTeam } from '@/components/providers/team-provider';
-import { useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
-import { doc, collection, updateDoc, query, orderBy } from 'firebase/firestore';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc, updateDoc } from 'firebase/firestore';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Trophy, Plus, ArrowLeft, Users, Calendar, Play, CheckCircle2, Loader2 } from 'lucide-react';
+import { Trophy, Plus, ArrowLeft, Users, Calendar, Play, CheckCircle2, Loader2, Import, Clock, MapPin, ChevronRight } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ScrollArea } from '@/components/ui/scroll-area';
 
 type Match = {
   id: string;
@@ -26,22 +27,32 @@ type Match = {
   round: number;
   isCompleted: boolean;
   startTime?: string;
+  date?: string;
   fieldId?: string;
 };
 
 function BracketMatch({ match, onScore }: { match: Match; onScore: (m: Match) => void }) {
+  const winner = match.isCompleted ? (match.scoreA > match.scoreB ? match.teamA : match.scoreB > match.scoreA ? match.teamB : null) : null;
   return (
     <div
       className={cn(
-        "rounded-2xl border-2 overflow-hidden shadow-sm min-w-[200px] cursor-pointer hover:border-primary/40 transition-all group",
+        "rounded-2xl border-2 overflow-hidden shadow-sm min-w-[220px] cursor-pointer hover:border-primary/40 transition-all group",
         match.isCompleted ? "border-green-500/30 bg-green-50/30" : "border-muted bg-white"
       )}
       onClick={() => onScore(match)}
+      data-testid={`match-${match.id}`}
     >
-      {[{ name: match.teamA, score: match.scoreA }, { name: match.teamB, score: match.scoreB }].map((t, i) => (
+      {match.date && (
+        <div className="px-3 py-1.5 bg-muted/30 border-b flex items-center gap-2 text-[8px] font-bold text-muted-foreground uppercase tracking-widest">
+          <Clock className="h-2.5 w-2.5" /> {match.date} {match.startTime && `at ${match.startTime}`}
+        </div>
+      )}
+      {[{ name: match.teamA, score: match.scoreA, isWinner: winner === match.teamA },
+        { name: match.teamB, score: match.scoreB, isWinner: winner === match.teamB }
+      ].map((t, i) => (
         <div key={i} className={cn("flex items-center justify-between px-4 py-3", i === 0 && "border-b")}>
-          <span className="font-black text-xs uppercase tracking-tight truncate max-w-[120px]">{t.name || 'TBD'}</span>
-          <span className={cn("font-black text-lg w-8 text-right", match.isCompleted && t.score > (i === 0 ? match.scoreB : match.scoreA) && "text-green-600")}>{t.score ?? '-'}</span>
+          <span className={cn("font-black text-xs uppercase tracking-tight truncate max-w-[140px]", t.isWinner && "text-green-600")}>{t.name || 'TBD'}</span>
+          <span className={cn("font-black text-lg w-8 text-right", t.isWinner && "text-green-600")}>{match.isCompleted ? t.score : '-'}</span>
         </div>
       ))}
     </div>
@@ -51,18 +62,20 @@ function BracketMatch({ match, onScore }: { match: Match; onScore: (m: Match) =>
 export default function TournamentDetailPage() {
   const { tourneyId } = useParams<{ tourneyId: string }>();
   const router = useRouter();
-  const { user, isPro } = useTeam();
+  const { user, teams: userTeams } = useTeam();
   const db = useFirestore();
 
   const tourneyRef = useMemoFirebase(() => db ? doc(db, 'tournaments', tourneyId) : null, [db, tourneyId]);
   const { data: tournament, isLoading } = useDoc<any>(tourneyRef);
 
   const [isAddTeamOpen, setIsAddTeamOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [newTeamName, setNewTeamName] = useState('');
   const [scoringMatch, setScoringMatch] = useState<Match | null>(null);
   const [scoreA, setScoreA] = useState('0');
   const [scoreB, setScoreB] = useState('0');
   const [isSaving, setIsSaving] = useState(false);
+  const [selectedImportTeams, setSelectedImportTeams] = useState<string[]>([]);
 
   const matches: Match[] = useMemo(() => tournament?.matches || [], [tournament]);
   const teams: string[] = useMemo(() => tournament?.teams || [], [tournament]);
@@ -77,16 +90,18 @@ export default function TournamentDetailPage() {
   }, [matches]);
 
   const standings = useMemo(() => {
-    const table: Record<string, { w: number; l: number; pts: number }> = {};
-    teams.forEach(t => (table[t] = { w: 0, l: 0, pts: 0 }));
+    const table: Record<string, { w: number; l: number; d: number; pts: number; gf: number; ga: number }> = {};
+    teams.forEach(t => (table[t] = { w: 0, l: 0, d: 0, pts: 0, gf: 0, ga: 0 }));
     matches.filter(m => m.isCompleted).forEach(m => {
-      if (!table[m.teamA]) table[m.teamA] = { w: 0, l: 0, pts: 0 };
-      if (!table[m.teamB]) table[m.teamB] = { w: 0, l: 0, pts: 0 };
+      if (!table[m.teamA]) table[m.teamA] = { w: 0, l: 0, d: 0, pts: 0, gf: 0, ga: 0 };
+      if (!table[m.teamB]) table[m.teamB] = { w: 0, l: 0, d: 0, pts: 0, gf: 0, ga: 0 };
+      table[m.teamA].gf += m.scoreA; table[m.teamA].ga += m.scoreB;
+      table[m.teamB].gf += m.scoreB; table[m.teamB].ga += m.scoreA;
       if (m.scoreA > m.scoreB) { table[m.teamA].w++; table[m.teamB].l++; table[m.teamA].pts += 3; }
       else if (m.scoreB > m.scoreA) { table[m.teamB].w++; table[m.teamA].l++; table[m.teamB].pts += 3; }
-      else { table[m.teamA].pts++; table[m.teamB].pts++; }
+      else { table[m.teamA].d++; table[m.teamB].d++; table[m.teamA].pts++; table[m.teamB].pts++; }
     });
-    return Object.entries(table).map(([name, s]) => ({ name, ...s })).sort((a, b) => b.pts - a.pts);
+    return Object.entries(table).map(([name, s]) => ({ name, ...s })).sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga));
   }, [matches, teams]);
 
   const handleAddTeam = async () => {
@@ -98,6 +113,19 @@ export default function TournamentDetailPage() {
     toast({ title: "Team Added", description: `${newTeamName} joined the tournament.` });
   };
 
+  const handleImportTeams = async () => {
+    if (!db || selectedImportTeams.length === 0) return;
+    const newNames = selectedImportTeams.filter(n => !teams.includes(n));
+    if (newNames.length === 0) {
+      toast({ title: "Already Added", description: "These teams are already in the tournament." }); return;
+    }
+    const updated = [...teams, ...newNames];
+    await updateDoc(doc(db, 'tournaments', tourneyId), { teams: updated });
+    setSelectedImportTeams([]);
+    setIsImportOpen(false);
+    toast({ title: "Teams Imported", description: `${newNames.length} team(s) added from your squads.` });
+  };
+
   const generateBracket = async () => {
     if (!db || teams.length < 2) return;
     setIsSaving(true);
@@ -105,8 +133,7 @@ export default function TournamentDetailPage() {
     const fmt = tournament?.format;
 
     if (fmt === 'round_robin') {
-      const n = teams.length;
-      const list = n % 2 === 0 ? [...teams] : [...teams, 'BYE'];
+      const list = teams.length % 2 === 0 ? [...teams] : [...teams, 'BYE'];
       const rounds = list.length - 1;
       for (let r = 0; r < rounds; r++) {
         for (let i = 0; i < list.length / 2; i++) {
@@ -114,17 +141,32 @@ export default function TournamentDetailPage() {
           if (a === 'BYE' || b === 'BYE') continue;
           newMatches.push({ id: `m_${r}_${i}`, teamA: a, teamB: b, scoreA: 0, scoreB: 0, round: r + 1, isCompleted: false });
         }
-        // rotate (keep first fixed)
         list.splice(1, 0, list.pop()!);
       }
     } else {
-      // single/double: seed bracket
+      // single/double elim: seed bracket with multiple rounds
       let seeds = [...teams];
       while (seeds.length < Math.pow(2, Math.ceil(Math.log2(seeds.length)))) seeds.push('BYE');
+      const totalRounds = Math.ceil(Math.log2(seeds.length));
+
+      // Round 1
       for (let i = 0; i < seeds.length / 2; i++) {
         const a = seeds[i * 2], b = seeds[i * 2 + 1];
-        if (a === 'BYE' || b === 'BYE') continue;
-        newMatches.push({ id: `m_1_${i}`, teamA: a, teamB: b, scoreA: 0, scoreB: 0, round: 1, isCompleted: false });
+        if (a !== 'BYE' && b !== 'BYE') {
+          newMatches.push({ id: `m_1_${i}`, teamA: a, teamB: b, scoreA: 0, scoreB: 0, round: 1, isCompleted: false });
+        } else if (a !== 'BYE') {
+          // Auto-advance: create completed match
+          newMatches.push({ id: `m_1_${i}`, teamA: a, teamB: 'BYE', scoreA: 1, scoreB: 0, round: 1, isCompleted: true });
+        }
+      }
+
+      // Create placeholder matches for subsequent rounds
+      let matchesPerRound = seeds.length / 4;
+      for (let r = 2; r <= totalRounds; r++) {
+        for (let i = 0; i < matchesPerRound; i++) {
+          newMatches.push({ id: `m_${r}_${i}`, teamA: 'TBD', teamB: 'TBD', scoreA: 0, scoreB: 0, round: r, isCompleted: false });
+        }
+        matchesPerRound = Math.max(1, Math.floor(matchesPerRound / 2));
       }
     }
     await updateDoc(doc(db, 'tournaments', tourneyId), { matches: newMatches, status: 'active' });
@@ -132,24 +174,68 @@ export default function TournamentDetailPage() {
     toast({ title: "Bracket Generated!", description: `${newMatches.length} matches scheduled.` });
   };
 
+  // Auto-advance: propagate winners to the next round
+  const advanceWinner = (allMatches: Match[], completedMatch: Match): Match[] => {
+    const fmt = tournament?.format;
+    if (fmt === 'round_robin') return allMatches;
+
+    const winner = completedMatch.scoreA > completedMatch.scoreB ? completedMatch.teamA : completedMatch.teamB;
+    const matchIdx = allMatches.findIndex(m => m.round === completedMatch.round && m.id === completedMatch.id);
+    if (matchIdx === -1) return allMatches;
+
+    // Find the index within the round
+    const roundMatches = allMatches.filter(m => m.round === completedMatch.round);
+    const posInRound = roundMatches.findIndex(m => m.id === completedMatch.id);
+    const nextRound = completedMatch.round + 1;
+    const nextMatchIdx = Math.floor(posInRound / 2);
+    const isTopSlot = posInRound % 2 === 0;
+
+    const nextRoundMatches = allMatches.filter(m => m.round === nextRound);
+    if (nextMatchIdx < nextRoundMatches.length) {
+      const nextMatch = nextRoundMatches[nextMatchIdx];
+      return allMatches.map(m => {
+        if (m.id === nextMatch.id) {
+          return { ...m, [isTopSlot ? 'teamA' : 'teamB']: winner };
+        }
+        return m;
+      });
+    }
+    return allMatches;
+  };
+
   const handleSaveScore = async () => {
     if (!scoringMatch || !db) return;
     setIsSaving(true);
-    const updatedMatches = matches.map(m =>
+    let updatedMatches = matches.map(m =>
       m.id === scoringMatch.id
         ? { ...m, scoreA: parseInt(scoreA) || 0, scoreB: parseInt(scoreB) || 0, isCompleted: true }
         : m
     );
-    await updateDoc(doc(db, 'tournaments', tourneyId), { matches: updatedMatches });
+    // Auto-advance winner in elimination brackets
+    const completedMatch = updatedMatches.find(m => m.id === scoringMatch.id)!;
+    updatedMatches = advanceWinner(updatedMatches, completedMatch);
+
+    // Check if tournament is complete
+    const allCompleted = updatedMatches.every(m => m.isCompleted || m.teamA === 'TBD' || m.teamB === 'TBD');
+    const finalMatch = updatedMatches.filter(m => m.round === Math.max(...updatedMatches.map(x => x.round)));
+    const isComplete = finalMatch.every(m => m.isCompleted);
+
+    await updateDoc(doc(db, 'tournaments', tourneyId), {
+      matches: updatedMatches,
+      ...(isComplete ? { status: 'completed' } : {})
+    });
     setScoringMatch(null);
     setIsSaving(false);
-    toast({ title: "Score Saved" });
+    toast({ title: isComplete ? "Tournament Complete!" : "Score Saved" });
   };
 
+  const importableTeams = useMemo(() =>
+    userTeams.filter(t => !teams.includes(t.name)).map(t => t.name),
+    [userTeams, teams]
+  );
+
   if (isLoading) return (
-    <div className="flex items-center justify-center py-32">
-      <Loader2 className="h-10 w-10 animate-spin text-primary" />
-    </div>
+    <div className="flex items-center justify-center py-32"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>
   );
 
   if (!tournament) return (
@@ -160,6 +246,14 @@ export default function TournamentDetailPage() {
     </div>
   );
 
+  const completedCount = matches.filter(m => m.isCompleted).length;
+  const roundNames = (r: number) => {
+    const totalRounds = Math.max(...matches.map(m => m.round));
+    if (r === totalRounds && tournament.format !== 'round_robin') return 'Final';
+    if (r === totalRounds - 1 && tournament.format !== 'round_robin') return 'Semifinal';
+    return `Round ${r}`;
+  };
+
   return (
     <div className="space-y-10 pb-20 animate-in fade-in duration-500">
       <div className="flex items-center gap-4">
@@ -169,16 +263,21 @@ export default function TournamentDetailPage() {
         <div className="space-y-1 flex-1">
           <div className="flex items-center gap-3">
             <Badge className="bg-primary/10 text-primary border-none font-black uppercase text-[9px] h-6 px-3">{tournament.format?.replace('_', ' ')}</Badge>
-            <Badge className={cn("border-none font-black text-[9px] h-6 px-3", tournament.status === 'active' ? "bg-green-500 text-white" : "bg-muted text-muted-foreground")}>{tournament.status}</Badge>
+            <Badge className={cn("border-none font-black text-[9px] h-6 px-3", tournament.status === 'active' ? "bg-green-500 text-white" : tournament.status === 'completed' ? "bg-black text-white" : "bg-muted text-muted-foreground")}>{tournament.status}</Badge>
           </div>
-          <h1 className="text-4xl font-black uppercase tracking-tighter">{tournament.name}</h1>
+          <h1 data-testid="tournament-name" className="text-4xl font-black uppercase tracking-tighter">{tournament.name}</h1>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" className="rounded-2xl font-black uppercase text-xs h-12 px-6" onClick={() => setIsAddTeamOpen(true)}>
+          {importableTeams.length > 0 && (
+            <Button variant="outline" className="rounded-2xl font-black uppercase text-xs h-12 px-6" onClick={() => setIsImportOpen(true)} data-testid="import-teams-btn">
+              <Import className="h-4 w-4 mr-2" /> Import
+            </Button>
+          )}
+          <Button variant="outline" className="rounded-2xl font-black uppercase text-xs h-12 px-6" onClick={() => setIsAddTeamOpen(true)} data-testid="add-team-btn">
             <Plus className="h-4 w-4 mr-2" /> Add Team
           </Button>
           {matches.length === 0 && teams.length >= 2 && (
-            <Button className="rounded-2xl font-black uppercase text-xs h-12 px-6 shadow-xl shadow-primary/20" onClick={generateBracket} disabled={isSaving}>
+            <Button className="rounded-2xl font-black uppercase text-xs h-12 px-6 shadow-xl shadow-primary/20" onClick={generateBracket} disabled={isSaving} data-testid="generate-bracket-btn">
               {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Play className="h-4 w-4 mr-2" />}
               Generate Bracket
             </Button>
@@ -186,12 +285,11 @@ export default function TournamentDetailPage() {
         </div>
       </div>
 
-      {/* Stats row */}
       <div className="grid grid-cols-3 gap-4">
         {[
           { label: 'Teams', value: teams.length, icon: Users },
           { label: 'Matches', value: matches.length, icon: Calendar },
-          { label: 'Completed', value: matches.filter(m => m.isCompleted).length, icon: CheckCircle2 },
+          { label: 'Completed', value: completedCount, icon: CheckCircle2 },
         ].map(({ label, value, icon: Icon }) => (
           <Card key={label} className="rounded-[2rem] border-none shadow-sm ring-1 ring-black/5">
             <CardContent className="p-6 flex items-center gap-4">
@@ -205,7 +303,7 @@ export default function TournamentDetailPage() {
       <Tabs defaultValue="bracket">
         <TabsList className="bg-muted/30 h-14 p-1.5 rounded-2xl border w-full md:w-fit">
           <TabsTrigger value="bracket" className="rounded-xl font-black text-xs uppercase px-8 flex-1 md:flex-none data-[state=active]:bg-black data-[state=active]:text-white">Bracket</TabsTrigger>
-          <TabsTrigger value="teams" className="rounded-xl font-black text-xs uppercase px-8 flex-1 md:flex-none data-[state=active]:bg-black data-[state=active]:text-white">Teams</TabsTrigger>
+          <TabsTrigger value="teams" className="rounded-xl font-black text-xs uppercase px-8 flex-1 md:flex-none data-[state=active]:bg-black data-[state=active]:text-white">Teams ({teams.length})</TabsTrigger>
           <TabsTrigger value="standings" className="rounded-xl font-black text-xs uppercase px-8 flex-1 md:flex-none data-[state=active]:bg-black data-[state=active]:text-white">Standings</TabsTrigger>
         </TabsList>
 
@@ -217,13 +315,18 @@ export default function TournamentDetailPage() {
             </div>
           ) : (
             <div className="overflow-x-auto pb-4">
-              <div className="flex gap-8 min-w-max">
+              <div className="flex gap-8 min-w-max items-start">
                 {Object.entries(roundGroups).sort(([a], [b]) => Number(a) - Number(b)).map(([round, roundMatches]) => (
-                  <div key={round} className="flex flex-col gap-4">
-                    <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground px-1">Round {round}</p>
-                    <div className="flex flex-col gap-4">
+                  <div key={round} className="flex flex-col gap-4 min-w-[240px]">
+                    <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground px-1">{roundNames(Number(round))}</p>
+                    <div className="flex flex-col gap-6" style={{ paddingTop: `${(Number(round) - 1) * 40}px` }}>
                       {roundMatches.map(m => (
-                        <BracketMatch key={m.id} match={m} onScore={(match) => { setScoringMatch(match); setScoreA(String(match.scoreA)); setScoreB(String(match.scoreB)); }} />
+                        <BracketMatch key={m.id} match={m} onScore={(match) => {
+                          if (match.teamA === 'TBD' || match.teamB === 'TBD') return;
+                          setScoringMatch(match);
+                          setScoreA(String(match.scoreA));
+                          setScoreB(String(match.scoreB));
+                        }} />
                       ))}
                     </div>
                   </div>
@@ -235,19 +338,28 @@ export default function TournamentDetailPage() {
 
         <TabsContent value="teams" className="mt-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {teams.map((t, i) => (
-              <Card key={i} className="rounded-[2rem] border-none shadow-sm ring-1 ring-black/5">
-                <CardContent className="p-6 flex items-center gap-4">
-                  <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center">
-                    <span className="font-black text-primary text-lg">{t[0]}</span>
-                  </div>
-                  <div><p className="font-black uppercase tracking-tight">{t}</p><p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">Seed #{i + 1}</p></div>
-                </CardContent>
-              </Card>
-            ))}
+            {teams.map((t, i) => {
+              const s = standings.find(r => r.name === t);
+              return (
+                <Card key={i} className="rounded-[2rem] border-none shadow-sm ring-1 ring-black/5 hover:shadow-md transition-all">
+                  <CardContent className="p-6 flex items-center gap-4">
+                    <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center">
+                      <span className="font-black text-primary text-lg">{t[0]}</span>
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-black uppercase tracking-tight">{t}</p>
+                      <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">
+                        Seed #{i + 1} {s ? `| ${s.w}W ${s.l}L ${s.d}D` : ''}
+                      </p>
+                    </div>
+                    {s && s.pts > 0 && <Badge className="bg-primary text-white border-none font-black text-[8px]">{s.pts} PTS</Badge>}
+                  </CardContent>
+                </Card>
+              );
+            })}
             {teams.length === 0 && (
               <div className="col-span-full py-16 text-center border-2 border-dashed rounded-[2.5rem] opacity-40">
-                <p className="font-black uppercase text-sm">No teams yet — add teams to begin</p>
+                <p className="font-black uppercase text-sm">No teams yet - add teams to begin</p>
               </div>
             )}
           </div>
@@ -257,16 +369,24 @@ export default function TournamentDetailPage() {
           <Card className="rounded-[2.5rem] border-none shadow-md ring-1 ring-black/5 overflow-hidden">
             <div className="h-2 bg-primary w-full" />
             <div className="p-2">
+              <div className="hidden sm:flex items-center justify-between px-6 py-3 text-[8px] font-black uppercase tracking-widest text-muted-foreground">
+                <span className="w-8">#</span>
+                <span className="flex-1">Team</span>
+                <span className="w-10 text-center">W</span>
+                <span className="w-10 text-center">L</span>
+                <span className="w-10 text-center">D</span>
+                <span className="w-12 text-center">GD</span>
+                <span className="w-14 text-right">PTS</span>
+              </div>
               {standings.map((row, i) => (
                 <div key={row.name} className={cn("flex items-center justify-between px-6 py-4 rounded-2xl transition-colors", i === 0 && "bg-primary/5")}>
-                  <div className="flex items-center gap-4">
-                    <span className={cn("text-lg font-black w-8", i === 0 ? "text-primary" : "text-muted-foreground")}>{i + 1}</span>
-                    <span className="font-black uppercase tracking-tight">{row.name}</span>
-                  </div>
-                  <div className="flex items-center gap-6 text-[10px] font-black uppercase text-muted-foreground">
-                    <span>{row.w}W</span><span>{row.l}L</span>
-                    <Badge className={cn("border-none font-black", i === 0 ? "bg-primary text-white" : "bg-muted")}>{row.pts} PTS</Badge>
-                  </div>
+                  <span className={cn("text-lg font-black w-8", i === 0 ? "text-primary" : "text-muted-foreground")}>{i + 1}</span>
+                  <span className="font-black uppercase tracking-tight flex-1">{row.name}</span>
+                  <span className="w-10 text-center text-sm font-black">{row.w}</span>
+                  <span className="w-10 text-center text-sm font-black">{row.l}</span>
+                  <span className="w-10 text-center text-sm font-black">{row.d}</span>
+                  <span className="w-12 text-center text-sm font-black">{row.gf - row.ga > 0 ? '+' : ''}{row.gf - row.ga}</span>
+                  <Badge className={cn("w-14 justify-center border-none font-black", i === 0 ? "bg-primary text-white" : "bg-muted")}>{row.pts}</Badge>
                 </div>
               ))}
               {standings.length === 0 && <div className="py-12 text-center opacity-40"><p className="font-black uppercase text-sm">No scores recorded yet</p></div>}
@@ -281,11 +401,49 @@ export default function TournamentDetailPage() {
           <DialogHeader><DialogTitle className="text-2xl font-black uppercase">Add Team</DialogTitle></DialogHeader>
           <div className="space-y-4 py-4">
             <Label className="text-[10px] font-black uppercase tracking-widest">Team Name</Label>
-            <Input value={newTeamName} onChange={e => setNewTeamName(e.target.value)} placeholder="e.g. Thunder FC" className="h-12 rounded-xl border-2 font-bold" />
+            <Input data-testid="add-team-name" value={newTeamName} onChange={e => setNewTeamName(e.target.value)} placeholder="e.g. Thunder FC" className="h-12 rounded-xl border-2 font-bold" />
           </div>
           <DialogFooter>
-            <Button className="w-full h-14 rounded-2xl font-black" onClick={handleAddTeam} disabled={!newTeamName.trim()}>Add to Bracket</Button>
+            <Button data-testid="add-team-submit" className="w-full h-14 rounded-2xl font-black" onClick={handleAddTeam} disabled={!newTeamName.trim()}>Add to Bracket</Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Import Teams Dialog */}
+      <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
+        <DialogContent className="rounded-[2.5rem] border-none shadow-2xl sm:max-w-md overflow-hidden p-0">
+          <div className="h-2 bg-primary w-full" />
+          <div className="p-8 space-y-6">
+            <DialogHeader>
+              <DialogTitle className="text-2xl font-black uppercase">Import Teams</DialogTitle>
+              <DialogDescription className="font-bold text-primary uppercase tracking-widest text-[10px]">Select squads from your platform</DialogDescription>
+            </DialogHeader>
+            <ScrollArea className="max-h-[300px]">
+              <div className="space-y-2">
+                {importableTeams.map(name => (
+                  <label key={name} className="flex items-center gap-3 p-3 rounded-xl border hover:bg-muted/30 cursor-pointer transition-all">
+                    <Checkbox
+                      checked={selectedImportTeams.includes(name)}
+                      onCheckedChange={checked => {
+                        setSelectedImportTeams(prev =>
+                          checked ? [...prev, name] : prev.filter(n => n !== name)
+                        );
+                      }}
+                    />
+                    <span className="font-black text-sm uppercase">{name}</span>
+                  </label>
+                ))}
+                {importableTeams.length === 0 && (
+                  <p className="text-center py-8 text-muted-foreground text-sm font-bold">All your teams are already in the tournament</p>
+                )}
+              </div>
+            </ScrollArea>
+            <DialogFooter>
+              <Button data-testid="import-teams-submit" className="w-full h-14 rounded-2xl font-black" onClick={handleImportTeams} disabled={selectedImportTeams.length === 0}>
+                Import {selectedImportTeams.length} Team(s)
+              </Button>
+            </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
 
@@ -295,16 +453,18 @@ export default function TournamentDetailPage() {
           <DialogHeader><DialogTitle className="text-2xl font-black uppercase">Record Score</DialogTitle></DialogHeader>
           {scoringMatch && (
             <div className="space-y-6 py-4">
-              {[{ team: scoringMatch.teamA, score: scoreA, set: setScoreA }, { team: scoringMatch.teamB, score: scoreB, set: setScoreB }].map(({ team, score, set }, i) => (
+              {[{ team: scoringMatch.teamA, score: scoreA, set: setScoreA },
+                { team: scoringMatch.teamB, score: scoreB, set: setScoreB }
+              ].map(({ team, score, set }, i) => (
                 <div key={i} className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest">{team}</Label>
-                  <Input type="number" min="0" value={score} onChange={e => set(e.target.value)} className="h-14 rounded-xl border-2 font-black text-2xl text-center" />
+                  <Input data-testid={`score-input-${i}`} type="number" min="0" value={score} onChange={e => set(e.target.value)} className="h-14 rounded-xl border-2 font-black text-2xl text-center" />
                 </div>
               ))}
             </div>
           )}
           <DialogFooter>
-            <Button className="w-full h-14 rounded-2xl font-black shadow-xl" onClick={handleSaveScore} disabled={isSaving}>
+            <Button data-testid="save-score-btn" className="w-full h-14 rounded-2xl font-black shadow-xl" onClick={handleSaveScore} disabled={isSaving}>
               {isSaving ? <Loader2 className="h-5 w-5 animate-spin" /> : "Save Score"}
             </Button>
           </DialogFooter>

@@ -22,13 +22,16 @@ import { cn } from '@/lib/utils';
 
 function NewTeamForm() {
   const router = useRouter();
-  const { createNewTeam, proQuotaStatus, canAddProTeam } = useTeam();
+  const searchParams = useSearchParams();
+  const { createNewTeam, proQuotaStatus } = useTeam();
   
   const [teamName, setTeamName] = useState('');
   const [description, setDescription] = useState('');
   const [type, setType] = useState<"adult" | "youth">('adult');
   const [organizerPosition, setOrganizerPosition] = useState('Coach');
-  const [selectedPlan, setSelectedPlan] = useState<'starter_squad' | 'squad_pro'>('starter_squad');
+  const [selectedPlan, setSelectedPlan] = useState<'starter_squad' | 'squad_pro'>(
+    searchParams.get('plan') === 'pro' ? 'squad_pro' : 'starter_squad'
+  );
   const [isProcessing, setIsProcessing] = useState(false);
 
   const handleCreate = async () => {

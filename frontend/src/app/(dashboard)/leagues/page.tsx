@@ -97,12 +97,12 @@ function RosterScoutTool({ teamId, teamName }: { teamId: string, teamName: strin
 }
 
 export default function LeagueHubPage() {
-  const { isLeagueManager, isClubManager, purchasePro, user, teams, hasFeature } = useTeam();
+  const { isLeagueManager, isClubManager, purchasePro, user, teams, hasFeature, isPro } = useTeam();
   const db = useFirestore();
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState('');
 
-  const canManageLeagues = hasFeature('leagues');
+  const canManageLeagues = isLeagueManager;
 
   const leaguesQuery = useMemoFirebase(() => {
     if (!db) return null;
@@ -124,7 +124,7 @@ export default function LeagueHubPage() {
     myManagedLeagues.filter(l => l.name.toLowerCase().includes(searchTerm.toLowerCase())),
   [myManagedLeagues, searchTerm]);
 
-  if (!canManageLeagues) {
+  if (!isPro) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center space-y-8 animate-in fade-in duration-700">
         <div className="relative">
@@ -138,11 +138,11 @@ export default function LeagueHubPage() {
         <div className="space-y-4 max-w-md mx-auto">
           <h1 className="text-4xl font-black uppercase tracking-tight leading-none">League Hub Locked</h1>
           <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs leading-relaxed">
-            Multi-squad standings and recruitment ledgers require an Elite League subscription tier.
+            League standings and multi-squad coordination require a Pro subscription.
           </p>
         </div>
         <Button onClick={purchasePro} className="h-14 px-10 rounded-2xl font-black uppercase shadow-xl shadow-primary/20 hover:scale-[1.02] transition-transform">
-          Upgrade to Elite League
+          Upgrade to Pro
         </Button>
       </div>
     );
@@ -167,9 +167,11 @@ export default function LeagueHubPage() {
               onChange={e => setSearchTerm(e.target.value)}
             />
           </div>
-          <Button onClick={() => router.push('/leagues/new')} className="h-12 px-8 rounded-xl font-black uppercase text-xs shadow-xl shadow-primary/20 active:scale-95 transition-all">
-            <Plus className="h-4 w-4 mr-2" /> Launch Hub
-          </Button>
+          {canManageLeagues && (
+            <Button onClick={() => router.push('/leagues/new')} className="h-12 px-8 rounded-xl font-black uppercase text-xs shadow-xl shadow-primary/20 active:scale-95 transition-all">
+              <Plus className="h-4 w-4 mr-2" /> Launch Hub
+            </Button>
+          )}
         </div>
       </div>
 

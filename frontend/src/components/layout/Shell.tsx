@@ -32,7 +32,10 @@ import {
   Megaphone,
   Wand2,
   Palette,
-  TrendingUp
+  TrendingUp,
+  Plus,
+  UserCircle,
+  Home as HomeIcon
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -43,7 +46,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger
+  DropdownMenuTrigger,
+  DropdownMenuSeparator
 } from "@/components/ui/dropdown-menu";
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -91,9 +95,12 @@ SidebarItem.displayName = "SidebarItem";
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { 
-    activeTeam, setActiveTeam, teams, user, isPro, isClubManager, isStaff, hasFeature, clubId
+    activeTeam, setActiveTeam, teams, user, isPro, isClubManager, isStaff, hasFeature, clubId, proQuotaStatus
   } = useTeam();
+
+  const canAddProTeam = proQuotaStatus.remaining > 0;
 
   const navigationGroups = [
     {
@@ -121,7 +128,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       items: [
         { name: 'Scores', href: '/games', icon: Trophy },
         { name: 'Tournaments', href: '/tournament', icon: TableIcon, pro: true, feature: 'tournaments' },
-        { name: 'Standings', href: '/leagues', icon: Shield, feature: 'leagues' }
+        { name: 'Leagues', href: '/leagues', icon: Shield, feature: 'leagues' }
       ]
     },
     {
@@ -135,6 +142,12 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       label: "Documents",
       items: [
         { name: 'Library', href: '/files', icon: FolderClosed }
+      ]
+    },
+    {
+      label: "Family",
+      items: [
+        { name: 'Household', href: '/family', icon: HomeIcon }
       ]
     }
   ];
@@ -183,6 +196,23 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                         </DropdownMenuItem>
                       ))}
                     </ScrollArea>
+                    <DropdownMenuSeparator className="my-2" />
+                    {activeTeam && (
+                      <DropdownMenuItem onClick={() => router.push('/settings')} className="flex items-center gap-3 p-3 cursor-pointer rounded-xl hover:bg-muted" data-testid="squad-profile-btn">
+                        <UserCircle className="h-4 w-4 text-muted-foreground" />
+                        <span className="font-bold text-xs">Squad Profile</span>
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem onClick={() => router.push('/teams/new')} className="flex items-center gap-3 p-3 cursor-pointer rounded-xl hover:bg-muted" data-testid="create-starter-btn">
+                      <Plus className="h-4 w-4 text-muted-foreground" />
+                      <span className="font-bold text-xs">Create Starter Team</span>
+                    </DropdownMenuItem>
+                    {canAddProTeam && (
+                      <DropdownMenuItem onClick={() => router.push('/teams/new?plan=pro')} className="flex items-center gap-3 p-3 cursor-pointer rounded-xl hover:bg-primary/5" data-testid="create-pro-btn">
+                        <Zap className="h-4 w-4 text-primary" />
+                        <span className="font-bold text-xs text-primary">Create Pro Team</span>
+                      </DropdownMenuItem>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>

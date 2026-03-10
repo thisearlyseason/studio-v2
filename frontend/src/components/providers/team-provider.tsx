@@ -513,8 +513,8 @@ export function TeamProvider({ children }: { children: ReactNode }) {
     // ── Club Hub — club managers only (elite_teams / elite_league) ───────────
     if (featureId === 'organization') return isClubManager;
 
-    // ── League Hub — league managers only (elite_league) ────────────────────
-    if (featureId === 'leagues') return isLeagueManager;
+    // ── League Hub — all Pro users can view, elite_league can manage ────────
+    if (featureId === 'leagues') return isPro;
 
     // ── Branding — elite_league only ─────────────────────────────────────────
     if (featureId === 'club_branding') {
