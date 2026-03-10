@@ -59,9 +59,10 @@ import { signOut } from 'firebase/auth';
 import { toast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
+import { Home, Users, Baby, Calendar as CalIcon } from 'lucide-react';
 
 export default function SettingsPage() {
-  const { user, updateUser, members, activeTeam, updateMember, manageSubscription, isPro, isClubManager, resetSeasonData, isStaff } = useTeam();
+  const { user, updateUser, members, activeTeam, updateMember, manageSubscription, isPro, isClubManager, resetSeasonData, isStaff, myChildren } = useTeam();
   const auth = useAuth();
   const router = useRouter();
   const [notifications, setNotifications] = useState(true);
@@ -237,6 +238,39 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
       )}
+
+      {/* Family / Household Section */}
+      <Card className="border-none shadow-xl rounded-[2rem] overflow-hidden bg-gradient-to-r from-blue-50 to-indigo-50 ring-1 ring-blue-500/10" data-testid="family-settings-card">
+        <CardContent className="p-6">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="bg-blue-100 p-3 rounded-2xl text-blue-600 ring-1 ring-blue-500/20"><Home className="h-6 w-6" /></div>
+              <div>
+                <Badge className="bg-blue-600 text-white mb-1 h-4 text-[8px] uppercase tracking-[0.2em] font-black">Household</Badge>
+                <h3 className="text-lg font-black tracking-tight leading-none">Family Management</h3>
+                <p className="text-blue-600/60 text-[10px] font-bold uppercase tracking-widest mt-1">
+                  {myChildren.length > 0 ? `${myChildren.length} child${myChildren.length > 1 ? 'ren' : ''} registered` : 'Register children for team activities'}
+                </p>
+              </div>
+            </div>
+            <Button onClick={() => router.push('/family')} className="rounded-full bg-blue-600 text-white hover:bg-blue-700 h-10 px-6 font-black uppercase text-[10px] tracking-widest shadow-lg">
+              {myChildren.length > 0 ? 'View Family' : 'Get Started'} <ArrowRight className="ml-2 h-3.5 w-3.5" />
+            </Button>
+          </div>
+          {myChildren.length > 0 && (
+            <div className="mt-4 flex gap-3 flex-wrap">
+              {myChildren.slice(0, 4).map(child => (
+                <div key={child.id} className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border shadow-sm">
+                  <Baby className="h-3.5 w-3.5 text-blue-600" />
+                  <span className="text-[10px] font-black uppercase">{child.firstName}</span>
+                  {child.hasLogin && <div className="h-1.5 w-1.5 rounded-full bg-green-500" />}
+                </div>
+              ))}
+              {myChildren.length > 4 && <Badge variant="outline" className="text-[8px] font-black">+{myChildren.length - 4} more</Badge>}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="space-y-4">
         <Card className="border-none shadow-sm rounded-3xl overflow-hidden ring-1 ring-black/5">

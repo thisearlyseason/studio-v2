@@ -12,11 +12,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Trophy, Plus, ArrowLeft, Users, Calendar, Play, CheckCircle2, Loader2, Import, Clock, MapPin, ChevronRight, Share2, Copy, Globe, Link2 } from 'lucide-react';
+import { Trophy, Plus, ArrowLeft, Users, Calendar, Play, CheckCircle2, Loader2, Import, Clock, MapPin, ChevronRight, Share2, Copy, Globe, Link2, Shield } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
 
 type Match = {
   id: string;
@@ -339,10 +341,16 @@ export default function TournamentDetailPage() {
       </Card>
 
       <Tabs defaultValue="bracket">
-        <TabsList className="bg-muted/30 h-14 p-1.5 rounded-2xl border w-full md:w-fit">
-          <TabsTrigger value="bracket" className="rounded-xl font-black text-xs uppercase px-8 flex-1 md:flex-none data-[state=active]:bg-black data-[state=active]:text-white">Bracket</TabsTrigger>
-          <TabsTrigger value="teams" className="rounded-xl font-black text-xs uppercase px-8 flex-1 md:flex-none data-[state=active]:bg-black data-[state=active]:text-white">Teams ({teams.length})</TabsTrigger>
-          <TabsTrigger value="standings" className="rounded-xl font-black text-xs uppercase px-8 flex-1 md:flex-none data-[state=active]:bg-black data-[state=active]:text-white">Standings</TabsTrigger>
+        <TabsList className="bg-muted/30 h-14 p-1.5 rounded-2xl border w-full md:w-fit flex-wrap">
+          <TabsTrigger value="bracket" className="rounded-xl font-black text-xs uppercase px-6 flex-1 md:flex-none data-[state=active]:bg-black data-[state=active]:text-white">Bracket</TabsTrigger>
+          <TabsTrigger value="teams" className="rounded-xl font-black text-xs uppercase px-6 flex-1 md:flex-none data-[state=active]:bg-black data-[state=active]:text-white">Teams ({teams.length})</TabsTrigger>
+          <TabsTrigger value="standings" className="rounded-xl font-black text-xs uppercase px-6 flex-1 md:flex-none data-[state=active]:bg-black data-[state=active]:text-white">Standings</TabsTrigger>
+          {tournament.isElite && (
+            <>
+              <TabsTrigger value="roster" className="rounded-xl font-black text-xs uppercase px-6 flex-1 md:flex-none data-[state=active]:bg-amber-500 data-[state=active]:text-white" data-testid="roster-tab">Roster</TabsTrigger>
+              <TabsTrigger value="compliance" className="rounded-xl font-black text-xs uppercase px-6 flex-1 md:flex-none data-[state=active]:bg-amber-500 data-[state=active]:text-white" data-testid="compliance-tab">Compliance</TabsTrigger>
+            </>
+          )}
         </TabsList>
 
         <TabsContent value="bracket" className="mt-6">
@@ -431,6 +439,162 @@ export default function TournamentDetailPage() {
             </div>
           </Card>
         </TabsContent>
+
+        {/* Roster Tab (Elite only) */}
+        {tournament.isElite && (
+          <TabsContent value="roster" className="mt-6">
+            <div className="space-y-6">
+              <div className="flex items-center justify-between px-2">
+                <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Team Rosters Overview</h3>
+                <Badge className="bg-amber-500 text-white border-none text-[8px] font-black">{teams.length} Teams</Badge>
+              </div>
+              {teams.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {teams.map((teamName, i) => {
+                    const teamObj = userTeams.find(t => t.name === teamName);
+                    return (
+                      <Card key={i} className="rounded-[2rem] border-none shadow-xl ring-1 ring-amber-400/20 overflow-hidden group">
+                        <div className="h-1.5 bg-gradient-to-r from-amber-400 to-amber-600 w-full" />
+                        <CardContent className="p-6 space-y-4">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <div className="h-12 w-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center font-black text-lg">{teamName[0]}</div>
+                              <div>
+                                <h4 className="font-black uppercase text-sm tracking-tight">{teamName}</h4>
+                                <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest">Seed #{i + 1}</p>
+                              </div>
+                            </div>
+                            <Badge variant="outline" className="text-[8px] font-black border-amber-400/30 text-amber-600">
+                              {teamObj ? 'Platform Team' : 'External'}
+                            </Badge>
+                          </div>
+                          {teamObj ? (
+                            <div className="space-y-2 pt-2 border-t">
+                              <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Roster visible to organizer</p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {/* Platform team roster is viewable */}
+                                <Badge className="bg-muted font-bold text-[8px] h-5">{teamObj.sport || 'Multi-Sport'}</Badge>
+                                {teamObj.isPro && <Badge className="bg-amber-500 text-white border-none text-[7px] font-black h-5">PRO</Badge>}
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="text-[9px] font-bold text-muted-foreground italic pt-2 border-t">External team — roster not available on platform</p>
+                          )}
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="py-20 text-center border-2 border-dashed rounded-[2.5rem] opacity-30">
+                  <Users className="h-10 w-10 mx-auto mb-3" />
+                  <p className="font-black uppercase text-sm">No teams enrolled yet</p>
+                </div>
+              )}
+            </div>
+          </TabsContent>
+        )}
+
+        {/* Compliance Tab (Elite only) */}
+        {tournament.isElite && (
+          <TabsContent value="compliance" className="mt-6">
+            <div className="space-y-8">
+              {/* Waiver Setup */}
+              <Card className="rounded-[2.5rem] border-none shadow-xl ring-1 ring-amber-400/20 overflow-hidden">
+                <div className="h-2 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 w-full" />
+                <CardContent className="p-8 space-y-6">
+                  <div className="flex items-center gap-4">
+                    <div className="bg-amber-100 p-3 rounded-2xl text-amber-600"><Shield className="h-6 w-6" /></div>
+                    <div>
+                      <h3 className="text-xl font-black uppercase tracking-tight">Compliance Waivers</h3>
+                      <p className="text-[10px] text-amber-600/60 font-bold uppercase tracking-widest">Manage liability and participation waivers for the tournament</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between p-5 bg-amber-50 rounded-2xl border-2 border-dashed border-amber-400/30">
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-widest">Individual Participant Waiver</p>
+                      <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest mt-0.5">All participants must sign before competing</p>
+                    </div>
+                    <Switch
+                      checked={tournament.waiverEnabled || false}
+                      onCheckedChange={async (checked) => {
+                        await updateDoc(doc(db!, 'tournaments', tourneyId), { waiverEnabled: checked });
+                        toast({ title: checked ? "Waiver Enabled" : "Waiver Disabled" });
+                      }}
+                    />
+                  </div>
+
+                  {tournament.waiverEnabled && (
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest">Waiver Text</Label>
+                        <Textarea
+                          data-testid="waiver-text"
+                          value={tournament.waiverText || ''}
+                          onChange={async (e) => {
+                            await updateDoc(doc(db!, 'tournaments', tourneyId), { waiverText: e.target.value });
+                          }}
+                          placeholder="Enter your liability waiver, code of conduct, and participation agreement text..."
+                          className="min-h-[120px] rounded-xl border-2 font-medium"
+                        />
+                      </div>
+
+                      {/* Public Waiver Portal URL */}
+                      <div className="p-5 bg-white rounded-2xl border-2 shadow-sm space-y-3">
+                        <div className="flex items-center gap-2">
+                          <Globe className="h-4 w-4 text-amber-600" />
+                          <p className="text-[10px] font-black uppercase tracking-widest">Public Signature Portal</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <code className="bg-muted/50 px-3 py-2 rounded-lg text-[10px] font-bold border shadow-inner truncate flex-1">
+                            {typeof window !== 'undefined' ? `${window.location.origin}/public/tournament/${tourneyId}#waiver` : ''}
+                          </code>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="rounded-xl font-black text-[9px] uppercase h-9 px-4"
+                            onClick={() => {
+                              navigator.clipboard.writeText(`${window.location.origin}/public/tournament/${tourneyId}#waiver`);
+                              toast({ title: "Copied!", description: "Waiver URL copied" });
+                            }}
+                          >
+                            <Copy className="h-3 w-3 mr-1.5" /> Copy
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Team Agreement Section */}
+                  <div className="space-y-4 pt-4 border-t">
+                    <div className="flex items-center gap-3">
+                      <Shield className="h-5 w-5 text-amber-600" />
+                      <div>
+                        <p className="text-sm font-black uppercase tracking-tight">Official Squad Agreements</p>
+                        <p className="text-[9px] text-muted-foreground font-bold">Team representatives must confirm compliance</p>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      {teams.map((teamName, i) => (
+                        <div key={i} className="flex items-center justify-between p-4 bg-muted/10 rounded-xl border hover:bg-muted/20 transition-colors">
+                          <div className="flex items-center gap-3">
+                            <div className="h-8 w-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center font-black text-xs">{teamName[0]}</div>
+                            <span className="text-xs font-black uppercase tracking-tight">{teamName}</span>
+                          </div>
+                          <Badge variant="outline" className="text-[8px] font-black border-amber-400/30 text-amber-600">
+                            {tournament.waiverSignatures?.[teamName] ? 'Signed' : 'Pending'}
+                          </Badge>
+                        </div>
+                      ))}
+                      {teams.length === 0 && <p className="text-[10px] font-bold text-muted-foreground italic text-center py-4">No teams enrolled yet</p>}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+        )}
       </Tabs>
 
       {/* Add Team Dialog */}

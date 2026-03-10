@@ -25,7 +25,8 @@ import {
   UserCircle,
   Megaphone,
   BookOpen,
-  Swords
+  Swords,
+  Settings2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -245,6 +246,30 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             </main>
           </div>
         </div>
+
+        {/* ─── Mobile Bottom Nav ─── */}
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-xl border-t shadow-[0_-4px_24px_rgba(0,0,0,0.06)] safe-area-bottom" data-testid="mobile-nav">
+          <div className="flex items-center justify-around px-1 py-2">
+            {[
+              { href: '/feed', icon: LayoutGrid, label: 'Feed' },
+              { href: '/events', icon: CalendarDays, label: 'Schedule' },
+              { href: '/leagues', icon: Shield, label: 'Leagues' },
+              { href: '/tournament', icon: Swords, label: 'Tourneys' },
+              { href: '/chats', icon: MessageCircle, label: 'Chats' },
+              { href: '/roster', icon: Users2, label: 'Roster' },
+              { href: '/settings', icon: Settings2, label: 'More' },
+            ].map(({ href, icon: Icon, label }) => {
+              const isActive = href === '/settings' ? pathname === '/settings' : pathname.startsWith(href);
+              return (
+                <Link key={href} href={href} className={cn("flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-xl transition-all min-w-[48px]", isActive ? "text-primary" : "text-muted-foreground")}>
+                  <Icon className={cn("h-5 w-5", isActive && "stroke-[2.5px]")} />
+                  <span className={cn("text-[8px] font-black uppercase tracking-wider", isActive ? "text-primary" : "text-muted-foreground/70")}>{label}</span>
+                  {isActive && <div className="h-0.5 w-4 bg-primary rounded-full mt-0.5" />}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
       </div>
     </SidebarProvider>
   );

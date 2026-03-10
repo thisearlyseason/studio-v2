@@ -35,7 +35,10 @@ import {
   CreditCard,
   Circle,
   Lock,
-  Sparkles
+  Sparkles,
+  Calendar,
+  Wand2,
+  Timer
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -68,9 +71,18 @@ export default function LeagueRegistrationAdminPage() {
   const entriesQuery = useMemoFirebase(() => db ? query(collection(db, 'leagues', leagueId as string, 'registrationEntries'), orderBy('created_at', 'desc')) : null, [db, leagueId]);
   const { data: entries } = useCollection<RegistrationEntry>(entriesQuery);
 
-  const [activeTab, setActiveTab] = useState<'config' | 'entries'>('config');
+  const [activeTab, setActiveTab] = useState<'config' | 'entries' | 'scheduler'>('config');
   const [editingField, setEditingField] = useState<Partial<RegistrationFormField> | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+
+  // Schedule Generator State
+  const [schedFormat, setSchedFormat] = useState('round_robin');
+  const [matchLength, setMatchLength] = useState('60');
+  const [gamesPerDay, setGamesPerDay] = useState('4');
+  const [gamesPerTeam, setGamesPerTeam] = useState('2');
+  const [dayStartTime, setDayStartTime] = useState('09:00');
+  const [breakBetween, setBreakBetween] = useState('15');
+  const [isGenerating, setIsGenerating] = useState(false);
 
   const formSchema = config?.form_schema || [
     { id: 'name', type: 'short_text', label: 'Full Name', required: true },
@@ -165,7 +177,7 @@ export default function LeagueRegistrationAdminPage() {
             <h1 className="text-3xl font-black uppercase tracking-tight">Registration Hub</h1>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <Button 
             variant={activeTab === 'config' ? 'default' : 'outline'} 
             className="rounded-xl h-11 px-6 font-black uppercase text-[10px] tracking-widest border-2"
@@ -179,6 +191,14 @@ export default function LeagueRegistrationAdminPage() {
             onClick={() => setActiveTab('entries')}
           >
             <Users className="h-4 w-4 mr-2" /> Ledger
+          </Button>
+          <Button 
+            variant={activeTab === 'scheduler' ? 'default' : 'outline'} 
+            className="rounded-xl h-11 px-6 font-black uppercase text-[10px] tracking-widest border-2"
+            onClick={() => setActiveTab('scheduler')}
+            data-testid="scheduler-tab"
+          >
+            <Calendar className="h-4 w-4 mr-2" /> Scheduler
           </Button>
         </div>
       </div>
@@ -514,6 +534,165 @@ export default function LeagueRegistrationAdminPage() {
                 </tbody>
               </table>
             </div>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === 'scheduler' && (
+        <div className="space-y-8 animate-in fade-in duration-500">
+          <Card className="rounded-[2.5rem] border-none shadow-xl overflow-hidden ring-1 ring-black/5 bg-white">
+            <CardHeader className="bg-primary/5 border-b p-8">
+              <div className="flex items-center gap-4">
+                <div className="bg-primary p-3 rounded-2xl text-white shadow-lg shadow-primary/20"><Wand2 className="h-6 w-6" /></div>
+                <div>
+                  <CardTitle className="text-2xl font-black uppercase tracking-tight">Tactical Schedule Generator</CardTitle>
+                  <CardDescription className="font-bold text-primary text-[10px] uppercase tracking-widest">Configure match parameters and auto-generate the league schedule</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="p-8 space-y-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2"><LayoutGrid className="h-3 w-3" /> Format</Label>
+                  <Select value={schedFormat} onValueChange={setSchedFormat}>
+                    <SelectTrigger className="h-12 rounded-xl font-bold border-2" data-testid="sched-format"><SelectValue /></SelectTrigger>
+                    <SelectContent className="rounded-xl">
+                      <SelectItem value="round_robin">Round Robin</SelectItem>
+                      <SelectItem value="single_elim">Single Elimination</SelectItem>
+                      <SelectItem value="double_elim">Double Elimination</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2"><Timer className="h-3 w-3" /> Match Length (minutes)</Label>
+                  <Input data-testid="match-length" type="number" min="10" max="180" value={matchLength} onChange={e => setMatchLength(e.target.value)} className="h-12 rounded-xl font-bold border-2" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2"><Calendar className="h-3 w-3" /> Games Per Day (per facility)</Label>
+                  <Input data-testid="games-per-day" type="number" min="1" max="20" value={gamesPerDay} onChange={e => setGamesPerDay(e.target.value)} className="h-12 rounded-xl font-bold border-2" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2"><Users className="h-3 w-3" /> Max Games Per Team (per day)</Label>
+                  <Input data-testid="games-per-team" type="number" min="1" max="5" value={gamesPerTeam} onChange={e => setGamesPerTeam(e.target.value)} className="h-12 rounded-xl font-bold border-2" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2"><Clock className="h-3 w-3" /> Day Start Time</Label>
+                  <Input data-testid="day-start-time" type="time" value={dayStartTime} onChange={e => setDayStartTime(e.target.value)} className="h-12 rounded-xl font-bold border-2" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2"><Timer className="h-3 w-3" /> Break Between Games (min)</Label>
+                  <Input data-testid="break-between" type="number" min="0" max="60" value={breakBetween} onChange={e => setBreakBetween(e.target.value)} className="h-12 rounded-xl font-bold border-2" />
+                </div>
+              </div>
+
+              {/* Participating Squads Summary */}
+              <div className="p-6 bg-muted/20 rounded-2xl border-2 border-dashed space-y-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Participating Squads</p>
+                  <Badge variant="outline" className="font-black text-[9px]">{Object.keys(activeLeague?.teams || {}).length} enrolled</Badge>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(activeLeague?.teams || {}).map(([id, t]: [string, any]) => (
+                    <Badge key={id} className="bg-white border shadow-sm font-black text-[9px] px-3 h-7">{t.teamName}</Badge>
+                  ))}
+                  {Object.keys(activeLeague?.teams || {}).length === 0 && (
+                    <p className="text-[10px] font-bold text-muted-foreground italic">No squads enrolled yet. Teams must register before generating a schedule.</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Schedule Preview */}
+              {activeLeague?.matches && activeLeague.matches.length > 0 && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Generated Schedule ({activeLeague.matches.length} matches)</p>
+                  </div>
+                  <div className="max-h-[300px] overflow-y-auto pr-2 space-y-2 custom-scrollbar">
+                    {activeLeague.matches.map((m: any, i: number) => (
+                      <div key={i} className="flex items-center justify-between p-4 bg-muted/10 rounded-xl border hover:bg-primary/5 transition-colors">
+                        <div className="flex items-center gap-3">
+                          <Badge variant="outline" className="font-black text-[8px] h-6 px-2 min-w-[32px] justify-center">{i + 1}</Badge>
+                          <span className="text-xs font-black uppercase tracking-tight">{m.teamA}</span>
+                          <span className="text-[10px] font-bold text-muted-foreground px-2">vs</span>
+                          <span className="text-xs font-black uppercase tracking-tight">{m.teamB}</span>
+                        </div>
+                        {m.date && <span className="text-[9px] font-bold text-muted-foreground">{m.date} {m.time || ''}</span>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <Button
+                data-testid="generate-schedule-btn"
+                className="w-full h-14 rounded-2xl font-black uppercase text-sm shadow-xl shadow-primary/20"
+                disabled={isGenerating || Object.keys(activeLeague?.teams || {}).length < 2}
+                onClick={async () => {
+                  setIsGenerating(true);
+                  try {
+                    const teamEntries = Object.entries(activeLeague?.teams || {});
+                    const teamList = teamEntries.map(([id, t]: [string, any]) => t.teamName);
+                    const newMatches: any[] = [];
+                    const ml = parseInt(matchLength) || 60;
+                    const gpd = parseInt(gamesPerDay) || 4;
+                    const brk = parseInt(breakBetween) || 15;
+
+                    if (schedFormat === 'round_robin') {
+                      const list = teamList.length % 2 === 0 ? [...teamList] : [...teamList, 'BYE'];
+                      const rounds = list.length - 1;
+                      let startHour = parseInt(dayStartTime.split(':')[0]) || 9;
+                      let startMin = parseInt(dayStartTime.split(':')[1]) || 0;
+                      let gameInDay = 0;
+                      let dayNum = 1;
+
+                      for (let r = 0; r < rounds; r++) {
+                        for (let i = 0; i < list.length / 2; i++) {
+                          const a = list[i], b = list[list.length - 1 - i];
+                          if (a === 'BYE' || b === 'BYE') continue;
+                          const hours = Math.floor(startMin / 60) + startHour;
+                          const mins = startMin % 60;
+                          newMatches.push({
+                            id: `m_${r}_${i}`,
+                            teamA: a, teamB: b, scoreA: 0, scoreB: 0,
+                            isCompleted: false,
+                            date: `Day ${dayNum}`,
+                            time: `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`,
+                          });
+                          startMin += ml + brk;
+                          gameInDay++;
+                          if (gameInDay >= gpd) {
+                            gameInDay = 0;
+                            dayNum++;
+                            startHour = parseInt(dayStartTime.split(':')[0]) || 9;
+                            startMin = parseInt(dayStartTime.split(':')[1]) || 0;
+                          }
+                        }
+                        list.splice(1, 0, list.pop()!);
+                      }
+                    } else {
+                      let seeds = [...teamList];
+                      while (seeds.length < Math.pow(2, Math.ceil(Math.log2(seeds.length)))) seeds.push('BYE');
+                      for (let i = 0; i < seeds.length / 2; i++) {
+                        const a = seeds[i * 2], b = seeds[i * 2 + 1];
+                        if (a !== 'BYE' && b !== 'BYE') {
+                          newMatches.push({ id: `m_1_${i}`, teamA: a, teamB: b, scoreA: 0, scoreB: 0, round: 1, isCompleted: false });
+                        }
+                      }
+                    }
+
+                    await updateLeagueConfig(leagueId as string, { matches: newMatches });
+                    toast({ title: "Schedule Generated!", description: `${newMatches.length} matches created.` });
+                  } catch (err) {
+                    toast({ title: "Generation Failed", variant: "destructive" });
+                  } finally {
+                    setIsGenerating(false);
+                  }
+                }}
+              >
+                {isGenerating ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <Wand2 className="h-5 w-5 mr-2" />}
+                {activeLeague?.matches?.length ? 'Regenerate Schedule' : 'Generate Schedule'}
+              </Button>
+            </CardContent>
           </Card>
         </div>
       )}
